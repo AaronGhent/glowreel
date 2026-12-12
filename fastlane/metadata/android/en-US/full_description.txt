@@ -1,0 +1,21 @@
+Glowreel is a screensaver for Android TV and Google TV. It plays a shuffled mix of your own videos, animated GIFs and images, crossfading from one item to the next, with an optional clock in the top right corner.
+
+<ul>
+<li>Plays videos, animated GIFs and still images from the app's own folder. Short clips loop in whole multiples, at least twice, to fill the hold time (30 seconds by default). Longer clips play once.</li>
+<li>Crossfade between items, from 0 to 3000 ms. Set it in config.properties.</li>
+<li>A clock that follows the system 12 or 24 hour setting. Turn it off in the setup screen.</li>
+<li>A full-screen preview with D-pad controls.</li>
+<li>An optional live wallpaper for launchers that support them. The stock Google TV launcher ignores it.</li>
+<li>Four starter clips are bundled, so a fresh install has something to play.</li>
+<li>No network access, no accounts, no ads, no analytics and no storage permission.</li>
+</ul>
+
+Add media with the Add media folder action if your TV has a document picker, or copy files into Android/data/nz.aghent.glowreel/files/ with adb. The source repository includes tools/sync.sh, which does this.
+
+Google TV does not list third-party screensavers. To select Glowreel, run this once from a computer:
+
+adb shell pm grant nz.aghent.glowreel android.permission.WRITE_SECURE_SETTINGS
+
+Then choose Set as screensaver in the app and start it from the TV's screensaver settings.
+
+Tested on one 32-bit Google TV projector running Android 14. Other TVs, phones and launchers have not been tested.

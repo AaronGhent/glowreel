@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glowreel</string>
+    <string name="wallpaper_description">Slideshow of images, GIFs and videos from the app folder</string>
+    <string name="no_media">No media found.\nPush media to:\n%1$s</string>
+    <string name="no_screensaver_media">No media found.\nPush videos, GIFs or images to:\n%1$s</string>
+    <string name="loading_media">Preparing media…</string>
+    <string name="viewer_status">%1$s\n%2$s</string>
+
+    <plurals name="viewer_hint">
+        <item quantity="one">%1$d wallpaper\nOK / Right: next   Left: previous   Back: exit</item>
+        <item quantity="other">%1$d wallpapers\nOK / Right: next   Left: previous   Back: exit</item>
+    </plurals>
+
+    <plurals name="video_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+
+    <string name="settings_subtitle">Set up local media, the clock and the preview. Network folders work through SMB, NFS or WebDAV.</string>
+    <string name="settings_section_media">Media</string>
+    <string name="settings_section_display">Display</string>
+    <string name="settings_section_system">System</string>
+    <string name="settings_add_folder">Add media folder</string>
+    <string name="settings_add_folder_hint">Copy videos and images into Glowreel</string>
+    <string name="settings_clock">Show clock</string>
+    <string name="settings_clock_hint">Display the time over the screensaver</string>
+    <string name="settings_preview">Open preview</string>
+    <string name="settings_preview_hint">Full-screen slideshow with D-pad controls</string>
+    <string name="settings_set_screensaver">Set as screensaver</string>
+    <string name="settings_set_screensaver_hint">Make Glowreel the ambient screensaver</string>
+    <string name="settings_set_wallpaper">Set as live wallpaper</string>
+    <string name="settings_set_wallpaper_hint">Works on launchers that support live wallpapers</string>
+    <string name="settings_open_settings">Open TV settings</string>
+    <string name="settings_open_settings_hint">Android TV ambient settings</string>
+    <string name="settings_screensaver_done">Glowreel is now the ambient screensaver.</string>
+    <string name="settings_screensaver_permission">Screensaver setup needs a one-time adb grant: adb shell pm grant nz.aghent.glowreel android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="settings_screensaver_failed">Could not set the screensaver. Reapply it from Android TV settings.</string>
+    <string name="settings_wallpaper_unavailable">This launcher does not support live wallpapers.</string>
+    <string name="settings_importing">Importing media. Large folders can take a while.</string>
+    <string name="settings_import_failed">Import failed: %1$s. Add the folder again.</string>
+    <string name="settings_import_busy">An import is already running. Wait for it to finish.</string>
+    <string name="settings_import_unreadable">Could not read the selected folder. Pick it again.</string>
+    <string name="settings_import_no_space">Not enough free space on the TV for the rest of the folder. Files copied so far are kept.</string>
+    <string name="settings_open_settings_failed">Could not open TV settings. Open them from the TV\'s Settings app.</string>
+    <plurals name="settings_import_done">
+        <item quantity="one">Imported %1$d file, skipped %2$d.</item>
+        <item quantity="other">Imported %1$d files, skipped %2$d.</item>
+    </plurals>
+    <plurals name="settings_counts">
+        <item quantity="one">%1$d video, %2$d images in the app folders.</item>
+        <item quantity="other">%1$d videos, %2$d images in the app folders.</item>
+    </plurals>
+    <string name="settings_no_picker">No document picker is installed.</string>
+    <string name="settings_note">Google TV does not list third-party screensavers. Open Settings, System, Ambient Screensaver, Start now.</string>
+</resources>

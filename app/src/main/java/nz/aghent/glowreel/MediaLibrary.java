@@ -1,0 +1,522 @@
+package nz.aghent.glowreel;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
+
+import androidx.annotation.OptIn;
+import androidx.media3.common.Format;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.mediacodec.MediaCodecInfo;
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
+
+/** Filesystem access and media-type detection for the two app folders. */
+@OptIn(markerClass = UnstableApi.class)
+public final class MediaLibrary {
+
+    public enum Type { VIDEO, GIF, IMAGE }
+
+    public static final class MediaItem {
+        public final File file;
+        public final Type type;
+
+        public MediaItem(File file, Type type) {
+            this.file = file;
+            this.type = type;
+        }
+    }
+
+    private static final int MIN_SLIDESHOW_SECONDS = 3;
+
+    private static final String[] MEDIA_EXTENSIONS = {
+            ".mp4", ".webm", ".gifv", ".m4v", ".mov",
+            ".gif", ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".heif", ".avif"
+    };
+    private static final String[] IMAGE_EXTENSIONS = {
+            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif", ".avif"
+    };
+    private static final String[] VIDEO_EXTENSIONS = {
+            ".mp4", ".webm", ".gifv", ".m4v", ".mov"
+    };
+
+    private MediaLibrary() {
+    }
+
+    public static File root(Context context) {
+        File external = context.getExternalFilesDir(null);
+        return external != null ? external : context.getFilesDir();
+    }
+
+    public static File screensaverDir(Context context) {
+        return new File(root(context), "screensaver");
+    }
+
+    public static File wallpaperDir(Context context) {
+        return new File(root(context), "wallpapers");
+    }
+
+    public static void ensureDirs(Context context) {
+        //noinspection ResultOfMethodCallIgnored
+        screensaverDir(context).mkdirs();
+        //noinspection ResultOfMethodCallIgnored
+        wallpaperDir(context).mkdirs();
+    }
+
+    /** Every supported file in the screensaver folder, typed by content. */
+    public static List<MediaItem> screensaverMedia(Context context) {
+        List<MediaItem> result = new ArrayList<>();
+        for (File file : listFiles(screensaverDir(context), MEDIA_EXTENSIONS)) {
+            Type type = detectType(file);
+            if (type != null) {
+                result.add(new MediaItem(file, type));
+            }
+        }
+        return result;
+    }
+
+    /** Images, GIFs and videos in the wallpapers folder, typed by content. */
+    public static List<MediaItem> wallpaperMedia(Context context) {
+        List<MediaItem> result = new ArrayList<>();
+        for (File file : listFiles(wallpaperDir(context), MEDIA_EXTENSIONS)) {
+            Type type = detectType(file);
+            if (type != null) {
+                result.add(new MediaItem(file, type));
+            }
+        }
+        return result;
+    }
+
+    public static List<File> videos(Context context) {
+        return listFiles(screensaverDir(context), VIDEO_EXTENSIONS);
+    }
+
+    public static List<File> images(Context context) {
+        return listFiles(wallpaperDir(context), IMAGE_EXTENSIONS);
+    }
+
+    /**
+     * Returns a file name the library will list. A name whose extension is not a
+     * supported media extension gets the default extension for its detected type,
+     * so an extensionless or unusual file is not copied and then ignored.
+     */
+    public static String listableName(String name, Type type) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (String extension : MEDIA_EXTENSIONS) {
+            if (lower.endsWith(extension)) {
+                return name;
+            }
+        }
+        switch (type) {
+            case VIDEO:
+                return name + ".mp4";
+            case GIF:
+                return name + ".gif";
+            default:
+                return name + ".jpg";
+        }
+    }
+
+    /** Every supported item across both trees, used by the live wallpaper. */
+    public static List<MediaItem> allMedia(Context context) {
+        List<MediaItem> result = new ArrayList<>(screensaverMedia(context));
+        result.addAll(wallpaperMedia(context));
+        Collections.sort(result,
+                (a, b) -> a.file.getAbsolutePath().compareTo(b.file.getAbsolutePath()));
+        return result;
+    }
+
+    private static List<File> listFiles(File dir, String[] extensions) {
+        List<File> result = new ArrayList<>();
+        collectFiles(dir, extensions, result, 0);
+        Collections.sort(result);
+        return result;
+    }
+
+    private static void collectFiles(File dir, String[] extensions, List<File> result, int depth) {
+        if (dir == null || depth > 8 || !dir.isDirectory()) {
+            return;
+        }
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            if (file.isDirectory()) {
+                collectFiles(file, extensions, result, depth + 1);
+                continue;
+            }
+            if (!file.isFile()) {
+                continue;
+            }
+            String name = file.getName().toLowerCase(Locale.ROOT);
+            for (String extension : extensions) {
+                if (name.endsWith(extension)) {
+                    result.add(file);
+                    break;
+                }
+            }
+        }
+    }
+
+    public static List<MediaItem> shuffledMediaCopy(List<MediaItem> items) {
+        List<MediaItem> copy = new ArrayList<>(items);
+        Collections.shuffle(copy);
+        return copy;
+    }
+
+    /**
+     * Decodes an image scaled down so it is no larger than the target size in
+     * both dimensions. Returns null when the file is not a decodable image.
+     */
+    public static Bitmap decodeSampled(File file, int targetWidth, int targetHeight) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return null;
+        }
+
+        int sample = 1;
+        while (bounds.outWidth / (sample * 2) >= targetWidth
+                && bounds.outHeight / (sample * 2) >= targetHeight) {
+            sample *= 2;
+        }
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        try {
+            return BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        } catch (OutOfMemoryError error) {
+            return null;
+        }
+    }
+
+    private static int parseInt(String value) {
+        if (value == null) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    /** Short side of a video file, or 0 when it cannot be determined. */
+    public static int videoShortSide(File file) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(file.getAbsolutePath());
+            int width = parseInt(retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int height = parseInt(retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            int rotation = parseInt(retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            if (rotation == 90 || rotation == 270) {
+                int swap = width;
+                width = height;
+                height = swap;
+            }
+            return Math.min(width, height);
+        } catch (RuntimeException error) {
+            return 0;
+        } finally {
+            try {
+                retriever.release();
+            } catch (IOException | RuntimeException ignored) {
+                // Already released.
+            }
+        }
+    }
+
+    /** Whether the software decoder should be used for this video. */
+    public static boolean useSoftwareDecoder(Context context, File file) {
+        String mode = stringConfig(context, "screensaver.decoder", "auto");
+        if ("software".equalsIgnoreCase(mode)) {
+            return true;
+        }
+        if ("hardware".equalsIgnoreCase(mode)) {
+            return false;
+        }
+        int shortSide = videoShortSide(file);
+        return shortSide > 0 && shortSide <= 1080;
+    }
+
+    /** Reads the video track format, including frame rate, for capability checks. */
+    public static Format videoFormat(File file) {
+        MediaExtractor extractor = new MediaExtractor();
+        try {
+            extractor.setDataSource(file.getAbsolutePath());
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                MediaFormat mediaFormat = extractor.getTrackFormat(i);
+                String mime = mediaFormat.getString(MediaFormat.KEY_MIME);
+                if (mime == null || !mime.startsWith("video/")) {
+                    continue;
+                }
+                Format.Builder builder = new Format.Builder().setSampleMimeType(mime);
+                if (mediaFormat.containsKey(MediaFormat.KEY_WIDTH)) {
+                    builder.setWidth(mediaFormat.getInteger(MediaFormat.KEY_WIDTH));
+                }
+                if (mediaFormat.containsKey(MediaFormat.KEY_HEIGHT)) {
+                    builder.setHeight(mediaFormat.getInteger(MediaFormat.KEY_HEIGHT));
+                }
+                if (mediaFormat.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+                    builder.setFrameRate(mediaFormat.getFloat(MediaFormat.KEY_FRAME_RATE));
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        && mediaFormat.containsKey(MediaFormat.KEY_CODECS_STRING)) {
+                    builder.setCodecs(mediaFormat.getString(MediaFormat.KEY_CODECS_STRING));
+                }
+                return builder.build();
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Fall through to no format.
+        } finally {
+            extractor.release();
+        }
+        return null;
+    }
+
+    /**
+     * Chooses a decoder that actually supports the file's resolution, frame
+     * rate, profile and level. The preferred decoder is tried first, then the
+     * other one. An empty list tells ExoPlayer to skip the file.
+     */
+    public static MediaCodecSelector decoderSelector(Context context, File file) {
+        return decoderSelector(context, file, useSoftwareDecoder(context, file));
+    }
+
+    /** Decoder selector with an explicit software or hardware preference. */
+    public static MediaCodecSelector decoderSelector(Context context, File file,
+                                                     boolean preferSoftware) {
+        final Format format = videoFormat(file);
+        return (mimeType, requiresSecureDecoder, requiresTunnelingDecoder) -> {
+            List<MediaCodecInfo> infos = MediaCodecUtil.getDecoderInfos(
+                    mimeType, requiresSecureDecoder, requiresTunnelingDecoder);
+            if (format == null || !mimeType.startsWith("video/")) {
+                return infos;
+            }
+            List<MediaCodecInfo> software = new ArrayList<>();
+            List<MediaCodecInfo> hardware = new ArrayList<>();
+            for (MediaCodecInfo info : infos) {
+                if (!info.isFormatSupported(context, format)) {
+                    continue;
+                }
+                if (info.hardwareAccelerated) {
+                    hardware.add(info);
+                } else {
+                    software.add(info);
+                }
+            }
+            List<MediaCodecInfo> supported = new ArrayList<>();
+            supported.addAll(preferSoftware ? software : hardware);
+            supported.addAll(preferSoftware ? hardware : software);
+            return supported;
+        };
+    }
+
+    /**
+     * Detect the real container/format from the file header, so .gifv can be
+     * MP4, WebM or GIF, and a mislabelled file still plays correctly.
+     */
+    public static Type detectType(File file) {
+        byte[] head = new byte[16];
+        int read = 0;
+        try (FileInputStream in = new FileInputStream(file)) {
+            read = in.read(head);
+        } catch (IOException ignored) {
+            // Fall back to the extension.
+        }
+        return detectType(head, read, file.getName());
+    }
+
+    public static Type detectType(Context context, Uri uri) {
+        byte[] head = new byte[16];
+        int read = 0;
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in != null) {
+                read = in.read(head);
+            }
+        } catch (IOException ignored) {
+            // Fall back to the name.
+        }
+        String name = uri.getLastPathSegment();
+        return detectType(head, read, name == null ? "" : name);
+    }
+
+    private static Type detectType(byte[] head, int read, String fileName) {
+        if (read >= 6 && head[0] == 'G' && head[1] == 'I' && head[2] == 'F' && head[3] == '8') {
+            return Type.GIF;
+        }
+        if (read >= 3 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8
+                && (head[2] & 0xFF) == 0xFF) {
+            return Type.IMAGE;
+        }
+        if (read >= 8 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N'
+                && head[3] == 'G') {
+            return Type.IMAGE;
+        }
+        if (read >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
+                && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') {
+            return Type.IMAGE;
+        }
+        if (read >= 2 && head[0] == 'B' && head[1] == 'M') {
+            return Type.IMAGE;
+        }
+        if (read >= 4 && (head[0] & 0xFF) == 0x1A && (head[1] & 0xFF) == 0x45
+                && (head[2] & 0xFF) == 0xDF && (head[3] & 0xFF) == 0xA3) {
+            return Type.VIDEO; // WebM / Matroska
+        }
+        if (read >= 12 && head[4] == 'f' && head[5] == 't' && head[6] == 'y' && head[7] == 'p') {
+            String brand = new String(head, 8, 4, StandardCharsets.US_ASCII);
+            if (brand.equals("avif") || brand.equals("avis")
+                    || brand.startsWith("heic") || brand.startsWith("heix")
+                    || brand.startsWith("heim") || brand.startsWith("heis")
+                    || brand.startsWith("mif1") || brand.startsWith("msf1")) {
+                return Type.IMAGE; // AVIF / HEIF
+            }
+            return Type.VIDEO; // MP4 / MOV / M4V
+        }
+
+        String name = fileName.toLowerCase(Locale.ROOT);
+        if (name.endsWith(".gif")) {
+            return Type.GIF;
+        }
+        for (String extension : VIDEO_EXTENSIONS) {
+            if (name.endsWith(extension)) {
+                return Type.VIDEO;
+            }
+        }
+        for (String extension : IMAGE_EXTENSIONS) {
+            if (name.endsWith(extension)) {
+                return Type.IMAGE;
+            }
+        }
+        return null;
+    }
+
+    public static Properties config(Context context) {
+        Properties properties = new Properties();
+        File file = new File(root(context), "config.properties");
+        if (file.isFile()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                properties.load(in);
+            } catch (IOException ignored) {
+                // Defaults apply.
+            }
+        }
+        return properties;
+    }
+
+    /** Delay between items in the viewer and the live wallpaper, in milliseconds. */
+    public static int slideshowIntervalMs(Context context) {
+        int seconds = intConfig(context, "wallpaper.interval.seconds", 30);
+        return Math.max(MIN_SLIDESHOW_SECONDS, seconds) * 1000;
+    }
+
+    /** Crossfade duration for a config key, clamped to 0 through 3000 milliseconds. */
+    public static int fadeMs(Context context, String key) {
+        return Math.max(0, Math.min(3000, intConfig(context, key, 1000)));
+    }
+
+    public static int intConfig(Context context, String key, int fallback) {
+        String value = config(context).getProperty(key);
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public static String stringConfig(Context context, String key, String fallback) {
+        String value = config(context).getProperty(key);
+        return value == null ? fallback : value.trim();
+    }
+
+    public static boolean booleanConfig(Context context, String key, boolean fallback) {
+        String value = config(context).getProperty(key);
+        if (value == null) {
+            return fallback;
+        }
+        return Boolean.parseBoolean(value.trim());
+    }
+
+    /**
+     * Sets one key in config.properties. Other lines, including comments, are
+     * kept as they are. The key is appended when it is not already present.
+     */
+    public static void setBooleanConfig(Context context, String key, boolean value) {
+        File file = new File(root(context), "config.properties");
+        String newLine = key + "=" + Boolean.toString(value);
+        List<String> lines = new ArrayList<>();
+        boolean replaced = false;
+        if (file.isFile()) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(file), StandardCharsets.ISO_8859_1))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String trimmed = line.trim();
+                    if (!replaced && !trimmed.startsWith("#") && !trimmed.startsWith("!")
+                            && isKeyLine(trimmed, key)) {
+                        lines.add(newLine);
+                        replaced = true;
+                    } else {
+                        lines.add(line);
+                    }
+                }
+            } catch (IOException ignored) {
+                // Start a new file below.
+                lines.clear();
+                replaced = false;
+            }
+        }
+        if (!replaced) {
+            lines.add(newLine);
+        }
+        try (OutputStreamWriter writer = new OutputStreamWriter(
+                new FileOutputStream(file), StandardCharsets.ISO_8859_1)) {
+            for (String line : lines) {
+                writer.write(line);
+                writer.write('\n');
+            }
+        } catch (IOException ignored) {
+            // The next read falls back to defaults.
+        }
+    }
+
+    private static boolean isKeyLine(String trimmed, String key) {
+        if (!trimmed.startsWith(key)) {
+            return false;
+        }
+        if (trimmed.length() == key.length()) {
+            return false;
+        }
+        char next = trimmed.charAt(key.length());
+        return next == '=' || next == ':' || next == ' ' || next == '\t';
+    }
+}
