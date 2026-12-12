@@ -1,0 +1,6 @@
+Video decoder selection now checks the clip's size, frame rate, profile and level against what each decoder supports, and retries once with the other decoder after an error.
+1080p60 clips use the hardware decoder.
+The preview moves on if a video stalls.
+The setup screen copies the bundled clips on first run.
+The APK bundles four MP4 clips (about 23 MB). No bundled WebMs, GIFs or wallpapers.
+New adaptive launcher icon.

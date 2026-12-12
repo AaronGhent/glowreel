@@ -1,0 +1,52 @@
+[tools]
+java = "temurin-21"
+python = "3.13"
+
+[env]
+ANDROID_HOME = "{{env.HOME}}/android-sdk"
+ANDROID_SDK_ROOT = "{{env.ANDROID_HOME}}"
+_.path = [
+  "{{env.ANDROID_HOME}}/platform-tools",
+  "{{env.ANDROID_HOME}}/emulator",
+  "{{env.ANDROID_HOME}}/cmdline-tools/latest/bin",
+]
+
+[tasks.setup]
+description = "Install the Python wallpaper dependency"
+run = "python -m pip install -r requirements.txt"
+
+[tasks.sdk]
+description = "Install the Android SDK platform and build tools"
+run = """
+yes | sdkmanager --licenses >/dev/null
+sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+"""
+
+[tasks.build]
+description = "Build the debug APK"
+run = "./gradlew assembleDebug"
+
+[tasks.lint]
+description = "Run Android lint"
+run = "./gradlew lintDebug"
+
+[tasks.defaults]
+description = "Rebuild the bundled default clips"
+run = "tools/encode-defaults.sh"
+
+[tasks.test]
+description = "Run the unit tests"
+run = "./gradlew testDebugUnitTest"
+
+[tasks.emulator]
+description = "Run the Android TV emulator helper"
+run = "tools/emulator.sh"
+
+[tasks.check]
+description = "Check the local toolchain"
+run = """
+java -version
+python --version
+ffmpeg -version | head -1
+adb version | head -1
+"""

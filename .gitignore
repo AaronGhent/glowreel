@@ -1,0 +1,70 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE and editor
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signing
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+
+# Local environment
+.env
+.env.*
+mise.local.toml
+.venv/
+
+# Logs and profiles
+*.log
+*.hprof
+
+# Local agent config
+.kilo/
+/AGENTS.md
+
+# Local emulator state and generated captures
+.emulator/
+screenshots/viewer-emulator.png
+screenshots/screensaver-emulator.png
+
+# Local media libraries. The bundled 1080p defaults live in
+# app/src/main/assets/defaults.
+media/screensaver/*
+!media/screensaver/.gitkeep
+media/wallpapers/*
+!media/wallpapers/.gitkeep
+media/gif/*
+!media/gif/.gitkeep
+media/webm/*
+!media/webm/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
