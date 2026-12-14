@@ -209,9 +209,11 @@ TV=<ip>:<port> tools/sync.sh wallpapers
 ```
 
 `tools/sync.sh install` runs `adb install -r`. If it fails with a signature
-mismatch, stop. The installed app was signed with a different key. Uninstalling
-removes the app's external files, including synced media, so ask before doing
-it. Do not run `pm clear`, reboot or `adb root` as part of a routine install.
+mismatch or `INSTALL_FAILED_VERSION_DOWNGRADE`, stop. The installed app is a
+debug build with a different key and a higher version code, so the release APK
+cannot replace it. Uninstalling removes the app's external files, including
+synced media, so ask before doing it. Do not run `pm clear`, reboot or
+`adb root` as part of a routine install.
 
 ### Register the screensaver
 
@@ -366,6 +368,21 @@ uses scale-to-fit-with-cropping, so every clip fills the 16:9 frame.
 Do not use `adb shell input keyevent KEYCODE_SLEEP` to test the dream over
 wireless adb. The projector drops adb when it sleeps. Use the idle timer or the
 on-screen Start now action.
+
+### Pushed media is invisible to the app
+
+`adb push` writes files as the `shell` user. Some Google TV builds read the
+external folder as the app's own uid, so pushed files stay invisible: the setup
+screen counts zero and the screensaver says "No media found". `chown` is refused
+on `/sdcard`, so set the mode instead:
+
+```bash
+TV=<ip>:<port>
+adb -s "$TV" shell "find /sdcard/Android/data/nz.aghent.glowreel/files -type f -exec chmod 644 {} +"
+adb -s "$TV" shell "find /sdcard/Android/data/nz.aghent.glowreel/files -type d -exec chmod 755 {} +"
+```
+
+`tools/sync.sh` runs this after every push.
 
 ### Remote input
 

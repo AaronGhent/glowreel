@@ -55,6 +55,14 @@ ensure_dirs() {
     adb_tv shell mkdir -p "$DEST/wallpapers" "$DEST/screensaver"
 }
 
+make_readable() {
+    local dir="$1"
+    # adb push writes files as shell. Some Google TV builds let the release app
+    # read only world-readable files, and chown is refused on /sdcard.
+    adb_tv shell "find '$dir' -type f -exec chmod 644 {} +" >/dev/null 2>&1 || true
+    adb_tv shell "find '$dir' -type d -exec chmod 755 {} +" >/dev/null 2>&1 || true
+}
+
 cmd_install() {
     require_device
     if [ ! -f "$APK" ]; then
@@ -83,6 +91,7 @@ cmd_wallpapers() {
         echo "Pushing WebMs from $WEBMS"
         adb_tv push --sync "$WEBMS/." "$DEST/wallpapers/webm/" >/dev/null
     fi
+    make_readable "$DEST/wallpapers"
     echo "Wallpapers on TV: $(adb_tv shell "find '$DEST/wallpapers' -type f | wc -l" | tr -d '\r')"
 }
 
@@ -111,6 +120,7 @@ cmd_screensaver() {
         printf '\r  %d pushed' "$count"
     done < <(find "$TRIP" -maxdepth 1 -type f \( -iname '*.mp4' -o -iname '*.webm' \) -print0 | sort -z)
     printf '\n'
+    make_readable "$DEST/screensaver"
     echo "Videos on TV: $(adb_tv shell "ls '$DEST/screensaver' | wc -l" | tr -d '\r')"
 }
 
@@ -154,6 +164,7 @@ clock.enabled=true
 EOF
     adb_tv push "$tmp" "$DEST/config.properties" >/dev/null
     rm -f "$tmp"
+    adb_tv shell "chmod 644 '$DEST/config.properties'" >/dev/null 2>&1 || true
     echo "Pushed config.properties"
 }
 
@@ -189,6 +200,7 @@ EOF
     fi
     adb_tv push "$tmp" "$DEST/config.properties" >/dev/null
     rm -f "$tmp"
+    adb_tv shell "chmod 644 '$DEST/config.properties'" >/dev/null 2>&1 || true
     echo "clock.enabled=$value"
 }
 
