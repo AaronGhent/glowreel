@@ -78,8 +78,8 @@ GitHub build, and the reverse.
 
 1. Open Testing, Internal testing, Create new release.
 2. Upload `app/build/outputs/bundle/release/app-release.aab`.
-3. Release name: `1.1 (2)`.
-4. Release notes: copy the 1.1 section from `CHANGELOG.md`.
+3. Release name: `1.0 (1)`.
+4. Release notes: copy the 1.0 section from `CHANGELOG.md`.
 5. Add testers by email list, then Start rollout to Internal testing.
 
 Install from the internal test link on the TV and run the device check in
