@@ -1,17 +1,23 @@
-# <img src="docs/icon-512.png" alt="Glowreel icon" width="40" align="top"> Glowreel
+# <img src="docs/icon-512.png" alt="Glowreel icon" width="32" align="top"> Glowreel
 
 <p align="center">
-  <img src="docs/logo.png" alt="Glowreel logo" width="560">
+  <img src="docs/logo.png" alt="Glowreel logo" width="420">
 </p>
 
-Owner: Aaron Ghent <aaron@ghent.net.nz>
-License: Apache-2.0
-Privacy: https://github.com/AaronGhent/glowreel/blob/master/docs/privacy.md
-
-A sideloaded Android TV screensaver that plays local videos and wallpapers with
-a clock. It also includes an image viewer and an optional live wallpaper.
+An Android TV screensaver that plays your own videos, GIFs and wallpapers, with
+a clock. It also includes a full-screen viewer and an optional live wallpaper.
 
 ![Screensaver](screenshots/projector-screensaver.png)
+
+## Download
+
+The signed APK is attached to the latest GitHub release:
+
+https://github.com/AaronGhent/glowreel/releases/latest/download/glowreel.apk
+
+Sideload it with `adb install -r glowreel.apk`. There is no Play Store listing,
+and this APK is the only public download until the F-Droid submission is
+accepted.
 
 ## Screenshots
 
@@ -92,7 +98,7 @@ D-pad key shows it again. Set `clock.enabled=false` to hide the clock.
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.1 (versionCode 2) |
+| App version | 1.0 (versionCode 1) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so
@@ -404,7 +410,13 @@ Read `CONTRIBUTING.md`. CI runs `assembleDebug` and `lintDebug` on every push
 and pull request. The manual `release` workflow builds a signed AAB when the
 signing secrets are set.
 
-## License
+## Credits and license
 
-The code, artwork and bundled clips are Apache-2.0. See `LICENSE`, `NOTICE`
-and `ASSETS.md`.
+Glowreel is made by Aaron Ghent <aaron@ghent.net.nz>.
+
+- License: Apache-2.0, see `LICENSE`, `NOTICE` and `ASSETS.md`. The code, artwork
+  and bundled clips are all Apache-2.0.
+- Privacy: https://github.com/AaronGhent/glowreel/blob/master/docs/privacy.md.
+  The app declares no `INTERNET` permission, so it cannot open network
+  connections.
+- Security: https://github.com/AaronGhent/glowreel/blob/master/SECURITY.md.
