@@ -28,9 +28,9 @@ page. If one is missing there, stop and report it.
 Tag the release commit and create the release with the APK attached:
 
 ```bash
-git tag v1.1 <release-commit>
-git push origin v1.1
-gh release create v1.1 glowreel.apk --repo AaronGhent/glowreel \
+git tag v1 <release-commit>
+git push origin v1
+gh release create v1 glowreel.apk --repo AaronGhent/glowreel \
   --title "Glowreel 1.1" --notes-file CHANGELOG.md
 ```
 
@@ -53,7 +53,7 @@ generative-AI-created apps; review that section.
 ## 5. F-Droid, one time
 
 Open a merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) adding
-`metadata/nz.aghent.glowreel.yml`. The build uses the `v1.1` tag, which must
+`metadata/nz.aghent.glowreel.yml`. The build uses the `v1` tag, which must
 exist first. F-Droid builds from source and signs with its own key. The fields
 follow the [Build Metadata Reference](https://f-droid.org/docs/Build_Metadata_Reference/)
 and the [Inclusion How-To](https://f-droid.org/docs/Inclusion_How-To/). The
@@ -67,17 +67,19 @@ Categories:
 License: Apache-2.0
 AuthorName: Aaron Ghent
 AuthorEmail: aaron@ghent.net.nz
+WebSite: https://github.com/AaronGhent/glowreel
 SourceCode: https://github.com/AaronGhent/glowreel
 IssueTracker: https://github.com/AaronGhent/glowreel/issues
 Changelog: https://github.com/AaronGhent/glowreel/blob/master/CHANGELOG.md
 
+AutoName: Glowreel
 RepoType: git
 Repo: https://github.com/AaronGhent/glowreel.git
 
 Builds:
   - versionName: '1.1'
     versionCode: 2
-    commit: v1.1
+    commit: v1
     gradle:
       - yes
 
@@ -87,8 +89,8 @@ CurrentVersion: '1.1'
 CurrentVersionCode: 2
 ```
 
-The reference asks for the full commit hash. Replace `v1.1` with
-`git rev-parse v1.1` if the reviewers require it.
+The reference asks for the full commit hash. Replace `v1` with
+`git rev-parse v1` if the reviewers require it.
 
 ## 6. Which key each channel carries
 
