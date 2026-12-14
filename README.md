@@ -1,9 +1,5 @@
 # <img src="docs/icon-512.png" alt="Glowreel icon" width="32" align="top"> Glowreel
 
-<p align="center">
-  <img src="docs/logo.png" alt="Glowreel logo" width="420">
-</p>
-
 An Android TV screensaver that plays your own videos, GIFs and wallpapers, with
 a clock. It also includes a full-screen viewer and an optional live wallpaper.
 
