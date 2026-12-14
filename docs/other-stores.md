@@ -31,7 +31,7 @@ Tag the release commit and create the release with the APK attached:
 git tag v1 <release-commit>
 git push origin v1
 gh release create v1 glowreel.apk --repo AaronGhent/glowreel \
-  --title "Glowreel 1.1" --notes-file CHANGELOG.md
+  --title "Glowreel 1.0" --notes-file CHANGELOG.md
 ```
 
 ## 3. Downloader (AFTVnews), one time
@@ -47,8 +47,9 @@ After the first GitHub Release, open an inclusion request in the
 [IzzyOnDroid tracker](https://codeberg.org/IzzyOnDroid/repodata). Read the
 [App Inclusion Policy](https://izzyondroid.org/docs/general/AppInclusionPolicy/)
 first. The policy reserves up to 30 MB per app and does not accept a single APK
-over 30 MB. The 1.1 APK was 25,276,625 bytes unsigned. The policy also restricts
-generative-AI-created apps; review that section.
+over 30 MB. The bundled starter clips add about 23 MB, so check each build
+against that limit. The policy also restricts generative-AI-created apps; review
+that section.
 
 ## 5. F-Droid, one time
 
@@ -77,16 +78,16 @@ RepoType: git
 Repo: https://github.com/AaronGhent/glowreel.git
 
 Builds:
-  - versionName: '1.1'
-    versionCode: 2
+  - versionName: '1.0'
+    versionCode: 1
     commit: v1
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '1.1'
-CurrentVersionCode: 2
+CurrentVersion: '1.0'
+CurrentVersionCode: 1
 ```
 
 The reference asks for the full commit hash. Replace `v1` with

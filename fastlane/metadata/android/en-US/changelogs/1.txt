@@ -1,0 +1,2 @@
+First release: screensaver, viewer, live wallpaper, clock, crossfade, mixed
+video/GIF/image playlist, bundled defaults and setup screen.
