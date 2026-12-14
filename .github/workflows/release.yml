@@ -51,7 +51,7 @@ jobs:
       - name: Build release AAB
         run: ./gradlew lintRelease bundleRelease
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app-release
           path: app/build/outputs/bundle/release/app-release.aab
