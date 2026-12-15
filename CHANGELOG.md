@@ -14,6 +14,7 @@
   interval without resetting.
 - Tests: instrumentation E2E suite, `tools/e2e.sh` and `mise run e2e`; phone
   profile, media and wallpaper helpers in `tools/emulator.sh`.
+- Setup screen: shows the app version, versionCode and build commit in the footer.
 - Sync: pushed media is made world-readable for Google TV builds that need it.
 
 ## 1.0 (versionCode 1)

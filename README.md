@@ -67,7 +67,8 @@ The app opens on a setup screen:
 
 The setup screen is the launcher activity. The viewer is no longer the app tile.
 On phones it follows device rotation and puts **Set as live wallpaper** first;
-the system screen saver list includes Glowreel.
+the system screen saver list includes Glowreel. The footer shows the app
+version, versionCode and build commit.
 
 ### Preview
 

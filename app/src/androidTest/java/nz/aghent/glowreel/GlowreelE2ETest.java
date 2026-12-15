@@ -164,6 +164,22 @@ public class GlowreelE2ETest {
     }
 
     @Test
+    public void settingsShowsVersionAndBuild() throws Exception {
+        try (ActivityScenario<SettingsActivity> ignored =
+                     ActivityScenario.launch(SettingsActivity.class)) {
+            int height = device.getDisplayHeight();
+            for (int i = 0; i < 4; i++) {
+                device.swipe(device.getDisplayWidth() / 2, height * 3 / 4,
+                        device.getDisplayWidth() / 2, height / 4, 20);
+                device.waitForIdle();
+            }
+            String expected = "Version " + BuildConfig.VERSION_NAME + " ("
+                    + BuildConfig.VERSION_CODE + "), build " + BuildConfig.COMMIT_ID;
+            assertNotNull("Version line", device.wait(Until.findObject(By.text(expected)), 3000));
+        }
+    }
+
+    @Test
     public void previewFollowsNameOrderAndTouchNavigation() throws Exception {
         writeConfig("name");
         try (ActivityScenario<MainActivity> ignored =

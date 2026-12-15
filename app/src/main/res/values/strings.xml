@@ -77,6 +77,7 @@
         <item quantity="other">%1$d videos, %2$d images in the app folders.</item>
     </plurals>
     <string name="settings_no_picker">No document picker is installed.</string>
+    <string name="settings_version">Version %1$s (%2$d), build %3$s</string>
     <string name="settings_note">Google TV does not list third-party screensavers. Open Settings, System, Ambient Screensaver, Start now.</string>
     <string name="settings_note_phone">Glowreel is listed in Settings, Screen saver. Pick it there, or use Set as live wallpaper.</string>
 </resources>

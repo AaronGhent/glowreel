@@ -8,6 +8,21 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+def gitCommit = "unknown"
+try {
+    gitCommit = providers.exec {
+        commandLine "git", "rev-parse", "--short", "HEAD"
+    }.standardOutput.asText.get().trim()
+    def gitStatus = providers.exec {
+        commandLine "git", "status", "--porcelain"
+    }.standardOutput.asText.get().trim()
+    if (!gitStatus.isEmpty()) {
+        gitCommit += "-dirty"
+    }
+} catch (Exception ignored) {
+    gitCommit = "unknown"
+}
+
 android {
     namespace 'nz.aghent.glowreel'
     compileSdk 37
@@ -19,6 +34,11 @@ android {
         versionCode 2
         versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "COMMIT_ID", "\"${gitCommit}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {

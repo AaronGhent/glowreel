@@ -223,6 +223,11 @@ public class SettingsActivity extends Activity {
         note.setPadding(dp(8), dp(28), 0, 0);
         content.addView(note);
 
+        TextView version = text(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
+                BuildConfig.VERSION_CODE, BuildConfig.COMMIT_ID), 13, COLOR_MUTED);
+        version.setPadding(dp(8), dp(16), 0, 0);
+        content.addView(version);
+
         return root;
     }
 
