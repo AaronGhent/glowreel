@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1 (versionCode 2)
+
+- Phone support: the setup screen follows device rotation, uses phone wording
+  and row order, and pads for system bars on edge-to-edge Android 15 and newer.
+  The viewer supports left and right touch taps and shows a touch hint.
+- Screen saver: phones list Glowreel in the system Screen saver picker; Set as
+  screensaver opens that picker when the adb grant is missing.
+- Playback: videos and images center-crop to fill the screen on portrait phones.
+- Play order: `media.order` and a Play order row (random default, file name,
+  date) for the screensaver, viewer and live wallpaper.
+- Settings: Wallpaper interval and fade pickers; the live wallpaper rereads the
+  interval without resetting.
+- Tests: instrumentation E2E suite, `tools/e2e.sh` and `mise run e2e`; phone
+  profile, media and wallpaper helpers in `tools/emulator.sh`.
+- Sync: pushed media is made world-readable for Google TV builds that need it.
+
 ## 1.0 (versionCode 1)
 
 - First release: screensaver, viewer, live wallpaper, clock, crossfade, mixed

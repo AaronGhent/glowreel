@@ -47,6 +47,7 @@ public class WallpaperSlideshowService extends WallpaperService {
         private int width = 1920;
         private int height = 1080;
         private int intervalMs = 30_000;
+        private boolean shuffleOrder;
         private boolean visible;
         private boolean surfaceReady;
         private boolean started;
@@ -88,8 +89,9 @@ public class WallpaperSlideshowService extends WallpaperService {
             if (visible) {
                 // Reload each time the wallpaper is shown, so imports made while it
                 // was hidden appear without restarting the service.
-                items = MediaLibrary.shuffledMediaCopy(
-                        MediaLibrary.allMedia(WallpaperSlideshowService.this));
+                shuffleOrder = MediaLibrary.playOrder(WallpaperSlideshowService.this)
+                        == MediaLibrary.PlayOrder.RANDOM;
+                items = MediaLibrary.orderedMedia(WallpaperSlideshowService.this);
                 index = 0;
                 skips = 0;
                 startCurrent();
@@ -157,6 +159,8 @@ public class WallpaperSlideshowService extends WallpaperService {
         private void scheduleNext() {
             handler.removeCallbacks(advance);
             if (started) {
+                // Reread so a change in the setup screen applies without resetting the wallpaper.
+                intervalMs = MediaLibrary.slideshowIntervalMs(WallpaperSlideshowService.this);
                 handler.postDelayed(advance, intervalMs);
             }
         }
@@ -240,7 +244,9 @@ public class WallpaperSlideshowService extends WallpaperService {
             }
             index++;
             if (index >= items.size()) {
-                Collections.shuffle(items);
+                if (shuffleOrder) {
+                    Collections.shuffle(items);
+                }
                 index = 0;
             }
         }

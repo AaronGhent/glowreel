@@ -2,6 +2,7 @@ package nz.aghent.glowreel;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.graphics.Movie;
 import android.net.Uri;
 import android.util.Log;
@@ -158,6 +159,9 @@ final class MediaLayers {
         private Runnable onReady;
         private Runnable onFail;
         private Runnable onEnded;
+        private int videoWidth;
+        private int videoHeight;
+        private float pixelWidthHeightRatio = 1f;
 
         VideoLayer(Context context, File file, long loopTargetMs) {
             this.context = context;
@@ -166,6 +170,29 @@ final class MediaLayers {
             view = new TextureView(context);
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            view.addOnLayoutChangeListener((v, left, top, right, bottom,
+                    oldLeft, oldTop, oldRight, oldBottom) -> updateVideoTransform());
+        }
+
+        /** Center-crops the clip to fill the view; a TextureView stretches it otherwise. */
+        private void updateVideoTransform() {
+            int viewWidth = view.getWidth();
+            int viewHeight = view.getHeight();
+            if (viewWidth <= 0 || viewHeight <= 0 || videoWidth <= 0 || videoHeight <= 0) {
+                return;
+            }
+            float ratio = pixelWidthHeightRatio > 0f ? pixelWidthHeightRatio : 1f;
+            float videoAspect = videoWidth * ratio / videoHeight;
+            float viewAspect = (float) viewWidth / viewHeight;
+            Matrix matrix = new Matrix();
+            if (videoAspect > viewAspect) {
+                float scale = videoAspect / viewAspect;
+                matrix.setScale(scale, 1f, viewWidth / 2f, viewHeight / 2f);
+            } else if (videoAspect < viewAspect) {
+                float scale = viewAspect / videoAspect;
+                matrix.setScale(1f, scale, viewWidth / 2f, viewHeight / 2f);
+            }
+            view.setTransform(matrix);
         }
 
         /** Runs on the main thread when the clip reaches its end. Not called for looping clips. */
@@ -213,6 +240,10 @@ final class MediaLayers {
 
                 @Override
                 public void onVideoSizeChanged(androidx.media3.common.VideoSize videoSize) {
+                    videoWidth = videoSize.width;
+                    videoHeight = videoSize.height;
+                    pixelWidthHeightRatio = videoSize.pixelWidthHeightRatio;
+                    updateVideoTransform();
                     debug("Video size " + file.getName() + " "
                             + videoSize.width + "x" + videoSize.height);
                 }

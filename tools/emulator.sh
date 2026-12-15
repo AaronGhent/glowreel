@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Run the app in an Android TV emulator and capture screenshots.
+# Run the app in an Android TV or phone emulator and capture screenshots.
 #
 # Usage:
 #   tools/emulator.sh create       install the emulator packages and create the AVD
 #   tools/emulator.sh start        boot the AVD headless
 #   tools/emulator.sh wait         wait for the AVD to finish booting
 #   tools/emulator.sh install      install the debug APK
+#   tools/emulator.sh media        push local media as the app uid (phone, root)
 #   tools/emulator.sh screenshot   capture viewer and screensaver screenshots
+#   tools/emulator.sh wallpaper    set the live wallpaper and capture it
 #   tools/emulator.sh stop         stop the AVD
 #   tools/emulator.sh status       show the connected emulator
 #
@@ -14,9 +16,11 @@
 #   ANDROID_HOME   Android SDK (default: $HOME/android-sdk)
 #   JAVA_HOME      JDK 17 or newer
 #   EMU_HOME       AVD and user data (default: .emulator)
-#   EMU_NAME       AVD name (default: glowreel-tv)
+#   EMU_NAME       AVD name (default: glowreel-tv, phone: glowreel-phone)
+#   EMU_DEVICE     AVD device profile (default: tv_1080p, phone: medium_phone)
 #   EMU_GPU        Emulator GPU mode (default: swiftshader_indirect)
-#   API            TV system image API (default: 30)
+#   PROFILE        tv or phone (default: tv)
+#   API            System image API (default: 30)
 #   EMU_SERIAL     adb serial (default: emulator-5554)
 
 set -euo pipefail
@@ -24,11 +28,31 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 EMU_HOME="${EMU_HOME:-$PROJECT_DIR/.emulator}"
-EMU_NAME="${EMU_NAME:-glowreel-tv}"
 EMU_GPU="${EMU_GPU:-swiftshader_indirect}"
+PROFILE="${PROFILE:-tv}"
 API="${API:-30}"
 EMU_SERIAL="${EMU_SERIAL:-emulator-5554}"
-SYSTEM_IMAGE="system-images;android-$API;android-tv;x86"
+
+case "$PROFILE" in
+    tv)
+        EMU_NAME="${EMU_NAME:-glowreel-tv}"
+        EMU_DEVICE="${EMU_DEVICE:-tv_1080p}"
+        IMAGE_TAG="android-tv"
+        IMAGE_ABI="x86"
+        ;;
+    phone)
+        EMU_NAME="${EMU_NAME:-glowreel-phone}"
+        EMU_DEVICE="${EMU_DEVICE:-medium_phone}"
+        IMAGE_TAG="default"
+        IMAGE_ABI="x86_64"
+        ;;
+    *)
+        echo "error: PROFILE must be tv or phone, got '$PROFILE'." >&2
+        exit 2
+        ;;
+esac
+
+SYSTEM_IMAGE="system-images;android-$API;$IMAGE_TAG;$IMAGE_ABI"
 AVD_HOME="$EMU_HOME/avd"
 USER_HOME="$EMU_HOME/home"
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -75,7 +99,7 @@ cmd_create() {
         return
     fi
     echo no | ANDROID_AVD_HOME="$AVD_HOME" ANDROID_USER_HOME="$USER_HOME" \
-        "$AVDMANAGER" create avd -n "$EMU_NAME" -k "$SYSTEM_IMAGE" -d "tv_1080p"
+        "$AVDMANAGER" create avd -n "$EMU_NAME" -k "$SYSTEM_IMAGE" -d "$EMU_DEVICE"
     echo "Created $EMU_NAME"
 }
 
@@ -146,6 +170,68 @@ cmd_install() {
     "$ADB" -s "$EMU_SERIAL" install -r "$APK"
 }
 
+cmd_media() {
+    require_device
+    if [ "$("$ADB" -s "$EMU_SERIAL" shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r')" != "1" ]; then
+        echo "error: media needs an emulator so adb can run as root." >&2
+        exit 1
+    fi
+    "$ADB" -s "$EMU_SERIAL" root >/dev/null 2>&1 || true
+    "$ADB" -s "$EMU_SERIAL" wait-for-device
+    "$ADB" -s "$EMU_SERIAL" shell am start -n nz.aghent.glowreel/.SettingsActivity >/dev/null 2>&1 || true
+    sleep 2
+    local dest="/sdcard/Android/data/nz.aghent.glowreel/files"
+    "$ADB" -s "$EMU_SERIAL" shell "mkdir -p '$dest/wallpapers/gif' '$dest/wallpapers/webm' '$dest/screensaver'"
+    local pair src dst
+    for pair in "media/wallpapers:wallpapers" "media/gif:wallpapers/gif" \
+        "media/webm:wallpapers/webm" "media/screensaver:screensaver"; do
+        src="${pair%%:*}"
+        dst="${pair##*:}"
+        if [ -d "$PROJECT_DIR/$src" ]; then
+            "$ADB" -s "$EMU_SERIAL" push --sync "$PROJECT_DIR/$src/." "$dest/$dst/" >/dev/null
+        fi
+    done
+    local uid ctx
+    uid="$("$ADB" -s "$EMU_SERIAL" shell "dumpsys package nz.aghent.glowreel | sed -n 's/.*userId=\([0-9]*\).*/\1/p' | head -1" | tr -d '\r')"
+    ctx="$("$ADB" -s "$EMU_SERIAL" shell "ls -Zd '$dest' | awk '{print \$1}'" | tr -d '\r')"
+    if [ -n "$uid" ] && [ -n "$ctx" ]; then
+        "$ADB" -s "$EMU_SERIAL" shell "chown -R '$uid':1078 '$dest'; chcon -R '$ctx' '$dest'"
+    fi
+    echo "Pushed media to $dest"
+}
+
+tap_label() {
+    local label="$1" bounds x1 y1 x2 y2
+    "$ADB" -s "$EMU_SERIAL" shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    bounds="$("$ADB" -s "$EMU_SERIAL" shell cat /sdcard/ui.xml | tr '>' '\n' \
+        | grep "text=\"$label\"" \
+        | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 || true)"
+    if [ -z "$bounds" ]; then
+        echo "error: '$label' is not on screen." >&2
+        return 1
+    fi
+    read -r x1 y1 x2 y2 < <(printf '%s\n' "$bounds" \
+        | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+    "$ADB" -s "$EMU_SERIAL" shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+
+cmd_wallpaper() {
+    require_device
+    mkdir -p "$OUT"
+    "$ADB" -s "$EMU_SERIAL" shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER \
+        --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT \
+        nz.aghent.glowreel/.WallpaperSlideshowService >/dev/null 2>&1
+    sleep 4
+    tap_label "Set wallpaper"
+    sleep 2
+    tap_label "Home screen" 2>/dev/null || true
+    sleep 2
+    "$ADB" -s "$EMU_SERIAL" shell input keyevent KEYCODE_HOME
+    sleep 4
+    "$ADB" -s "$EMU_SERIAL" exec-out screencap -p > "$OUT/wallpaper-emulator.png"
+    echo "Wrote $OUT/wallpaper-emulator.png"
+}
+
 cmd_screenshot() {
     require_device
     mkdir -p "$OUT"
@@ -180,7 +266,9 @@ case "${1:-}" in
     start) cmd_start ;;
     wait) cmd_wait ;;
     install) cmd_install ;;
+    media) cmd_media ;;
     screenshot) cmd_screenshot ;;
+    wallpaper) cmd_wallpaper ;;
     stop) cmd_stop ;;
     status) cmd_status ;;
     *) usage; exit 0 ;;

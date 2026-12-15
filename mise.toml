@@ -42,6 +42,10 @@ run = "./gradlew testDebugUnitTest"
 description = "Run the Android TV emulator helper"
 run = "tools/emulator.sh"
 
+[tasks.e2e]
+description = "Run the instrumented E2E tests on the phone emulator"
+run = "tools/e2e.sh"
+
 [tasks.check]
 description = "Check the local toolchain"
 run = """

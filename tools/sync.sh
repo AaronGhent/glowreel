@@ -154,6 +154,7 @@ cmd_config() {
 # screensaver.min.shortside: minimum of video width/height; 0 = all resolutions, 1080 = HD only.
 # screensaver.decoder: auto (software up to 1080p), software, or hardware.
 # clock.enabled: show the clock on the screensaver and viewer.
+# media.order: random (default), name, or date.
 wallpaper.interval.seconds=30
 wallpaper.fade.ms=1000
 screensaver.video.seconds=30
@@ -161,6 +162,7 @@ screensaver.fade.ms=1000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=true
+media.order=random
 EOF
     adb_tv push "$tmp" "$DEST/config.properties" >/dev/null
     rm -f "$tmp"
@@ -192,6 +194,7 @@ screensaver.fade.ms=1000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=$value
+media.order=random
 EOF
     elif grep -q '^clock.enabled=' "$tmp"; then
         sed -i "s/^clock.enabled=.*/clock.enabled=$value/" "$tmp"

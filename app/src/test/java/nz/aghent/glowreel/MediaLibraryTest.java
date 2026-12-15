@@ -3,6 +3,7 @@ package nz.aghent.glowreel;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -13,6 +14,9 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class MediaLibraryTest {
 
@@ -90,6 +94,76 @@ public class MediaLibraryTest {
         assertHeader(MediaLibrary.Type.IMAGE, "a.heic", unknown);
         assertHeader(MediaLibrary.Type.IMAGE, "a.avif", unknown);
         assertHeader(null, "a.txt", unknown);
+    }
+
+    @Test
+    public void parsesPlayOrderValues() {
+        assertEquals(MediaLibrary.PlayOrder.NAME, MediaLibrary.PlayOrder.parse(" Name "));
+        assertEquals(MediaLibrary.PlayOrder.DATE, MediaLibrary.PlayOrder.parse("date"));
+        assertEquals(MediaLibrary.PlayOrder.RANDOM, MediaLibrary.PlayOrder.parse(null));
+        assertEquals(MediaLibrary.PlayOrder.RANDOM, MediaLibrary.PlayOrder.parse("shuffle"));
+    }
+
+    @Test
+    public void ordersByNameCaseInsensitive() throws Exception {
+        List<MediaLibrary.MediaItem> items = new ArrayList<>();
+        items.add(new MediaLibrary.MediaItem(temp.newFile("b.jpg"), MediaLibrary.Type.IMAGE));
+        items.add(new MediaLibrary.MediaItem(temp.newFile("A.jpg"), MediaLibrary.Type.IMAGE));
+        items.add(new MediaLibrary.MediaItem(temp.newFile("c.jpg"), MediaLibrary.Type.IMAGE));
+
+        List<MediaLibrary.MediaItem> ordered = MediaLibrary.orderMedia(
+                items, MediaLibrary.PlayOrder.NAME);
+
+        assertEquals("A.jpg", ordered.get(0).file.getName());
+        assertEquals("b.jpg", ordered.get(1).file.getName());
+        assertEquals("c.jpg", ordered.get(2).file.getName());
+        assertEquals("b.jpg", items.get(0).file.getName());
+    }
+
+    @Test
+    public void ordersByDateOldestFirst() throws Exception {
+        File late = temp.newFile("a.jpg");
+        File early = temp.newFile("b.jpg");
+        File middle = temp.newFile("c.jpg");
+        long base = 1_600_000_000_000L;
+        assertTrue(late.setLastModified(base + 20_000L));
+        assertTrue(early.setLastModified(base));
+        assertTrue(middle.setLastModified(base + 10_000L));
+        List<MediaLibrary.MediaItem> items = new ArrayList<>();
+        items.add(new MediaLibrary.MediaItem(late, MediaLibrary.Type.IMAGE));
+        items.add(new MediaLibrary.MediaItem(early, MediaLibrary.Type.IMAGE));
+        items.add(new MediaLibrary.MediaItem(middle, MediaLibrary.Type.IMAGE));
+
+        List<MediaLibrary.MediaItem> ordered = MediaLibrary.orderMedia(
+                items, MediaLibrary.PlayOrder.DATE);
+
+        assertEquals("b.jpg", ordered.get(0).file.getName());
+        assertEquals("c.jpg", ordered.get(1).file.getName());
+        assertEquals("a.jpg", ordered.get(2).file.getName());
+    }
+
+    @Test
+    public void randomOrderKeepsEveryItem() throws Exception {
+        List<MediaLibrary.MediaItem> items = new ArrayList<>();
+        for (String name : new String[]{"one.jpg", "two.jpg", "three.jpg", "four.jpg"}) {
+            items.add(new MediaLibrary.MediaItem(temp.newFile(name), MediaLibrary.Type.IMAGE));
+        }
+
+        List<MediaLibrary.MediaItem> ordered = MediaLibrary.orderMedia(
+                items, MediaLibrary.PlayOrder.RANDOM);
+
+        assertEquals(items.size(), ordered.size());
+        List<String> expected = new ArrayList<>();
+        for (MediaLibrary.MediaItem item : items) {
+            expected.add(item.file.getName());
+        }
+        List<String> actual = new ArrayList<>();
+        for (MediaLibrary.MediaItem item : ordered) {
+            actual.add(item.file.getName());
+        }
+        Collections.sort(expected);
+        Collections.sort(actual);
+        assertEquals(expected, actual);
     }
 
     private File fixture(String path) throws Exception {

@@ -1,6 +1,7 @@
 package nz.aghent.glowreel;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaExtractor;
@@ -36,6 +37,29 @@ import java.util.Properties;
 public final class MediaLibrary {
 
     public enum Type { VIDEO, GIF, IMAGE }
+
+    public enum PlayOrder {
+        RANDOM("random"), NAME("name"), DATE("date");
+
+        public final String configValue;
+
+        PlayOrder(String configValue) {
+            this.configValue = configValue;
+        }
+
+        public static PlayOrder parse(String value) {
+            if (value == null) {
+                return RANDOM;
+            }
+            String trimmed = value.trim().toLowerCase(Locale.ROOT);
+            for (PlayOrder order : values()) {
+                if (order.configValue.equals(trimmed)) {
+                    return order;
+                }
+            }
+            return RANDOM;
+        }
+    }
 
     public static final class MediaItem {
         public final File file;
@@ -179,9 +203,38 @@ public final class MediaLibrary {
         }
     }
 
-    public static List<MediaItem> shuffledMediaCopy(List<MediaItem> items) {
+    /** Play order from config.properties; random when missing or unknown. */
+    public static PlayOrder playOrder(Context context) {
+        return PlayOrder.parse(stringConfig(context, "media.order", "random"));
+    }
+
+    /** All media in the configured order: random by default, or sorted. */
+    public static List<MediaItem> orderedMedia(Context context) {
+        return orderMedia(allMedia(context), playOrder(context));
+    }
+
+    /** Copies and orders a playlist. Random shuffles; name and date sort ascending. */
+    public static List<MediaItem> orderMedia(List<MediaItem> items, PlayOrder order) {
         List<MediaItem> copy = new ArrayList<>(items);
-        Collections.shuffle(copy);
+        switch (order) {
+            case NAME:
+                Collections.sort(copy, (a, b) -> {
+                    int byName = a.file.getName().compareToIgnoreCase(b.file.getName());
+                    return byName != 0 ? byName
+                            : a.file.getAbsolutePath().compareTo(b.file.getAbsolutePath());
+                });
+                break;
+            case DATE:
+                Collections.sort(copy, (a, b) -> {
+                    int byDate = Long.compare(a.file.lastModified(), b.file.lastModified());
+                    return byDate != 0 ? byDate
+                            : a.file.getName().compareToIgnoreCase(b.file.getName());
+                });
+                break;
+            default:
+                Collections.shuffle(copy);
+                break;
+        }
         return copy;
     }
 
@@ -430,10 +483,22 @@ public final class MediaLibrary {
         return properties;
     }
 
+    /** Delay between items in the viewer and the live wallpaper, in seconds. */
+    public static int wallpaperIntervalSeconds(Context context) {
+        return Math.max(MIN_SLIDESHOW_SECONDS,
+                intConfig(context, "wallpaper.interval.seconds", 30));
+    }
+
     /** Delay between items in the viewer and the live wallpaper, in milliseconds. */
     public static int slideshowIntervalMs(Context context) {
-        int seconds = intConfig(context, "wallpaper.interval.seconds", 30);
-        return Math.max(MIN_SLIDESHOW_SECONDS, seconds) * 1000;
+        return wallpaperIntervalSeconds(context) * 1000;
+    }
+
+    /** True on Android TV and Google TV devices, false on phones and tablets. */
+    public static boolean isTelevision(Context context) {
+        PackageManager pm = context.getPackageManager();
+        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
     }
 
     /** Crossfade duration for a config key, clamped to 0 through 3000 milliseconds. */
@@ -466,13 +531,25 @@ public final class MediaLibrary {
         return Boolean.parseBoolean(value.trim());
     }
 
+    public static void setBooleanConfig(Context context, String key, boolean value) {
+        setConfig(context, key, Boolean.toString(value));
+    }
+
+    public static void setIntConfig(Context context, String key, int value) {
+        setConfig(context, key, Integer.toString(value));
+    }
+
+    public static void setStringConfig(Context context, String key, String value) {
+        setConfig(context, key, value);
+    }
+
     /**
      * Sets one key in config.properties. Other lines, including comments, are
      * kept as they are. The key is appended when it is not already present.
      */
-    public static void setBooleanConfig(Context context, String key, boolean value) {
+    private static void setConfig(Context context, String key, String value) {
         File file = new File(root(context), "config.properties");
-        String newLine = key + "=" + Boolean.toString(value);
+        String newLine = key + "=" + value;
         List<String> lines = new ArrayList<>();
         boolean replaced = false;
         if (file.isFile()) {

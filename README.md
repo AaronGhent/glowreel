@@ -50,27 +50,39 @@ The app opens on a setup screen:
   `tools/sync.sh` or a file manager that provides `ACTION_OPEN_DOCUMENT_TREE`
   there.
 - **Show clock** writes `clock.enabled` to `config.properties`.
+- **Play order** writes `media.order`: Random (default), File name or Date.
+- **Wallpaper interval** and **Wallpaper fade** write `wallpaper.interval.seconds`
+  and `wallpaper.fade.ms` for the viewer and the live wallpaper.
 - **Open preview** starts the full-screen viewer.
 - **Set as screensaver** writes `screensaver_components` and turns on the dream
   triggers, so Glowreel becomes the ambient screensaver. This needs a one-time grant:
   `adb shell pm grant nz.aghent.glowreel android.permission.WRITE_SECURE_SETTINGS`.
-  Without the grant the screen shows that command.
+  Without the grant the screen shows that command on TV. On phones it explains
+  that Glowreel is in the system Screen saver list and offers to open it, where
+  picking Glowreel needs no grant.
 - **Set as live wallpaper** opens the system confirmation for the live wallpaper.
   Launchers that do not support live wallpapers ignore it.
-- **Open TV settings** opens the Android TV ambient settings.
+- **Open TV settings** opens the Android TV ambient settings. On phones this row
+  is **Open screen saver settings** and opens the system screen saver list.
 
 The setup screen is the launcher activity. The viewer is no longer the app tile.
+On phones it follows device rotation and puts **Set as live wallpaper** first;
+the system screen saver list includes Glowreel.
 
 ### Preview
 
 From the setup screen, choose Open preview. It cycles images, GIFs and
 videos from both media trees. The setup overlay hides after five seconds; any
-D-pad key shows it again. Set `clock.enabled=false` to hide the clock.
+D-pad key shows it again. On phones, tap the right or left half of the screen to
+move forward or back. Set `clock.enabled=false` to hide the clock. Clips keep
+their aspect ratio and are center-cropped, so a 16:9 video on a portrait phone
+shows the middle of the frame.
 
 ### How it works
 
-- The screensaver shuffles videos, GIFs and images into one playlist and plays
-  it through one stage. Each item crossfades over the one before it, with
+- The screensaver, viewer and live wallpaper build one playlist from videos,
+  GIFs and images in the order from `media.order`: random by default, or sorted
+  by file name or date. Each item crossfades over the one before it, with
 `screensaver.fade.ms` setting the length.
 - Short clips loop in whole multiples, at least twice. Clips longer than the
   target hold play once.
@@ -94,7 +106,7 @@ D-pad key shows it again. Set `clock.enabled=false` to hide the clock.
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.0 (versionCode 1) |
+| App version | 1.1 (versionCode 2) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so
@@ -310,6 +322,7 @@ encoded clips are.
 | `wallpaper.interval.seconds` | 30 | Viewer and live wallpaper interval. Minimum 3. |
 | `wallpaper.fade.ms` | 1000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
 | `clock.enabled` | true | Clock on the screensaver and viewer. |
+| `media.order` | random | Playlist order for the screensaver, viewer and live wallpaper. `random` shuffles and reshuffles on wrap; `name` sorts by file name (A to Z); `date` sorts by modified time, oldest first. |
 
 `tools/sync.sh config` writes the default file. If one already exists on the TV,
 it asks before overwriting; `FORCE=1` skips the prompt. `tools/sync.sh all` keeps
@@ -344,9 +357,28 @@ tools/emulator.sh screenshot
 
 The script uses TCG when `/dev/kvm` is absent, so the first boot is slow.
 `screenshot` writes `screenshots/viewer-emulator.png` and
-`screenshots/screensaver-emulator.png` at 1920x1080. The emulator renders the
+`screensaver-emulator.png` at 1920x1080. The emulator renders the
 viewer and the clock; the video layer can stay black under software rendering.
 Use the projector for final video checks.
+
+Use the phone profile to test the live wallpaper:
+
+```bash
+export PROFILE=phone
+tools/emulator.sh create
+tools/emulator.sh start
+tools/emulator.sh wait
+tools/emulator.sh install
+tools/emulator.sh media
+tools/emulator.sh wallpaper
+```
+
+`PROFILE=phone` creates a `glowreel-phone` AVD from `medium_phone`; the default
+is `glowreel-tv`. `media` runs adb as root, pushes the local media as the app
+uid and applies the app's SELinux label, which the stock image needs. `wallpaper`
+opens the system live wallpaper picker, sets Glowreel and writes
+`screenshots/wallpaper-emulator.png`. Video clips can fail to decode on the
+emulator; the wallpaper skips them and keeps cycling the images and GIFs.
 
 ## Troubleshooting
 
@@ -410,12 +442,20 @@ folders. Write to `media/wallpapers` so `tools/sync.sh wallpapers` can push it.
 
 ### Tests
 
-Unit tests cover media type detection from file headers and extensions. Run
-them with `./gradlew testDebugUnitTest`. Instrumentation tests do not exist yet.
-The gate is `mise run build`, `mise run lint`, `mise run test`, and the device
-check in `CONTRIBUTING.md`. The emulator can check layout and D-pad handling
-but cannot reproduce the projector's 32-bit ABI, decoder set or Google TV
-screensaver picker.
+Unit tests cover media type detection from file headers and extensions and the
+playback order sorting. Run them with `./gradlew testDebugUnitTest`.
+
+Instrumented E2E tests in `app/src/androidTest` cover the settings Play order
+dialog, the viewer in name and date order with touch navigation, and the
+screensaver in name order. Run them on the API 30 phone emulator with
+`mise run e2e` (`tools/e2e.sh`): it boots the AVD, runs
+`connectedDebugAndroidTest` and stops the emulator it started. The tests skip
+on non-emulator devices because they swap the app media folder and restore it.
+
+The gate is `mise run build`, `mise run lint`, `mise run test`, `mise run e2e`,
+and the device check in `CONTRIBUTING.md`. The emulator can check layout and
+D-pad handling but cannot reproduce the projector's 32-bit ABI, decoder set or
+Google TV screensaver picker.
 
 ## Contributing
 

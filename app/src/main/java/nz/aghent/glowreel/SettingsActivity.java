@@ -8,9 +8,11 @@ import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Outline;
 import android.net.Uri;
 import android.os.Bundle;
@@ -30,6 +32,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** In-app setup screen for media folders, the clock and the preview. */
@@ -49,6 +52,10 @@ public class SettingsActivity extends Activity {
     private TextView status;
     private ProgressBar statusProgress;
     private Switch clock;
+    private TextView playOrderValue;
+    private TextView wallpaperIntervalValue;
+    private TextView wallpaperFadeValue;
+    private LinearLayout contentColumn;
     private boolean importing;
 
     private final List<View> rows = new ArrayList<>();
@@ -57,6 +64,9 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (MediaLibrary.isTelevision(this)) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
         setContentView(buildUi());
         clock.setChecked(MediaLibrary.booleanConfig(this, "clock.enabled", true));
         clock.setOnCheckedChangeListener((buttonView, isChecked) ->
@@ -82,9 +92,29 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (contentColumn != null) {
+            ViewGroup.LayoutParams params = contentColumn.getLayoutParams();
+            params.width = contentWidth();
+            contentColumn.setLayoutParams(params);
+        }
+    }
+
+    private int contentWidth() {
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        return Math.max(dp(280), Math.min(screenWidth - dp(96), dp(1100)));
+    }
+
     private View buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(COLOR_BG);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -99,17 +129,14 @@ public class SettingsActivity extends Activity {
         scroll.addView(canvas, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int contentWidth = Math.max(dp(280),
-                Math.min(screenWidth - dp(96), dp(1100)));
-
         LinearLayout content = new LinearLayout(this);
+        contentColumn = content;
         content.setOrientation(LinearLayout.VERTICAL);
         content.setClipChildren(false);
         content.setPadding(0, dp(40), 0, dp(40));
 
         FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
-                contentWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+                contentWidth(), ViewGroup.LayoutParams.WRAP_CONTENT);
         contentParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         canvas.addView(content, contentParams);
 
@@ -138,30 +165,61 @@ public class SettingsActivity extends Activity {
                 this::pickFolder);
         addStatusRow(content);
 
+        boolean tv = MediaLibrary.isTelevision(this);
+
         addSection(content, R.string.settings_section_display);
         clock = addToggleRow(content, R.drawable.ic_clock,
                 getString(R.string.settings_clock),
-                getString(R.string.settings_clock_hint));
+                getString(tv ? R.string.settings_clock_hint : R.string.settings_clock_hint_phone));
+        playOrderValue = addActionRow(content, R.drawable.ic_play,
+                getString(R.string.settings_play_order),
+                orderLabel(MediaLibrary.playOrder(this)),
+                this::choosePlayOrder);
+        wallpaperIntervalValue = addActionRow(content, R.drawable.ic_clock,
+                getString(R.string.settings_wallpaper_interval),
+                getString(R.string.settings_wallpaper_interval_hint,
+                        MediaLibrary.wallpaperIntervalSeconds(this)),
+                this::chooseWallpaperInterval);
+        wallpaperFadeValue = addActionRow(content, R.drawable.ic_wallpaper,
+                getString(R.string.settings_wallpaper_fade),
+                fadeHint(MediaLibrary.fadeMs(this, "wallpaper.fade.ms")),
+                this::chooseWallpaperFade);
         addActionRow(content, R.drawable.ic_play,
                 getString(R.string.settings_preview),
-                getString(R.string.settings_preview_hint),
+                getString(tv ? R.string.settings_preview_hint : R.string.settings_preview_hint_phone),
                 () -> startActivity(new Intent(this, MainActivity.class)));
 
         addSection(content, R.string.settings_section_system);
-        addActionRow(content, R.drawable.ic_tv,
-                getString(R.string.settings_set_screensaver),
-                getString(R.string.settings_set_screensaver_hint),
-                this::setScreensaver);
-        addActionRow(content, R.drawable.ic_wallpaper,
-                getString(R.string.settings_set_wallpaper),
-                getString(R.string.settings_set_wallpaper_hint),
-                this::setLiveWallpaper);
-        addActionRow(content, R.drawable.ic_settings,
-                getString(R.string.settings_open_settings),
-                getString(R.string.settings_open_settings_hint),
-                this::openScreensaverSettings);
+        if (tv) {
+            addActionRow(content, R.drawable.ic_tv,
+                    getString(R.string.settings_set_screensaver),
+                    getString(R.string.settings_set_screensaver_hint),
+                    this::setScreensaver);
+            addActionRow(content, R.drawable.ic_wallpaper,
+                    getString(R.string.settings_set_wallpaper),
+                    getString(R.string.settings_set_wallpaper_hint),
+                    this::setLiveWallpaper);
+            addActionRow(content, R.drawable.ic_settings,
+                    getString(R.string.settings_open_settings),
+                    getString(R.string.settings_open_settings_hint),
+                    this::openScreensaverSettings);
+        } else {
+            addActionRow(content, R.drawable.ic_wallpaper,
+                    getString(R.string.settings_set_wallpaper),
+                    getString(R.string.settings_set_wallpaper_hint),
+                    this::setLiveWallpaper);
+            addActionRow(content, R.drawable.ic_tv,
+                    getString(R.string.settings_set_screensaver),
+                    getString(R.string.settings_set_screensaver_hint_phone),
+                    this::setScreensaver);
+            addActionRow(content, R.drawable.ic_settings,
+                    getString(R.string.settings_open_screen_saver),
+                    getString(R.string.settings_open_screen_saver_hint),
+                    this::openScreensaverSettings);
+        }
 
-        TextView note = text(getString(R.string.settings_note), 15, COLOR_MUTED);
+        TextView note = text(getString(tv ? R.string.settings_note : R.string.settings_note_phone),
+                15, COLOR_MUTED);
         note.setPadding(dp(8), dp(28), 0, 0);
         content.addView(note);
 
@@ -174,15 +232,16 @@ public class SettingsActivity extends Activity {
         parent.addView(label);
     }
 
-    private void addActionRow(LinearLayout parent, int iconRes, String title, String subtitle,
-                              Runnable action) {
+    private TextView addActionRow(LinearLayout parent, int iconRes, String title, String subtitle,
+                                  Runnable action) {
         ImageView chevron = new ImageView(this);
         chevron.setImageResource(R.drawable.ic_chevron);
         chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         chevron.setColorFilter(COLOR_CHEVRON);
 
-        LinearLayout row = buildRow(parent, iconRes, title, subtitle, chevron);
-        row.setOnClickListener(view -> action.run());
+        Row row = buildRow(parent, iconRes, title, subtitle, chevron);
+        row.view.setOnClickListener(view -> action.run());
+        return row.subtitle;
     }
 
     private Switch addToggleRow(LinearLayout parent, int iconRes, String title, String subtitle) {
@@ -202,13 +261,13 @@ public class SettingsActivity extends Activity {
                 },
                 new int[]{0x66F5A623, 0x33FFFFFF}));
 
-        LinearLayout row = buildRow(parent, iconRes, title, subtitle, toggle);
-        row.setOnClickListener(view -> toggle.toggle());
+        Row row = buildRow(parent, iconRes, title, subtitle, toggle);
+        row.view.setOnClickListener(view -> toggle.toggle());
         return toggle;
     }
 
-    private LinearLayout buildRow(LinearLayout parent, int iconRes, String title, String subtitle,
-                                  View trailing) {
+    private Row buildRow(LinearLayout parent, int iconRes, String title, String subtitle,
+                         View trailing) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -261,7 +320,117 @@ public class SettingsActivity extends Activity {
         if (firstRow == null) {
             firstRow = row;
         }
-        return row;
+        return new Row(row, subtitleView);
+    }
+
+    private static final class Row {
+        final LinearLayout view;
+        final TextView subtitle;
+
+        Row(LinearLayout view, TextView subtitle) {
+            this.view = view;
+            this.subtitle = subtitle;
+        }
+    }
+
+    private String fadeHint(int fadeMs) {
+        return fadeMs <= 0
+                ? getString(R.string.settings_wallpaper_fade_off)
+                : getString(R.string.settings_wallpaper_fade_hint, fadeMs);
+    }
+
+    private String orderLabel(MediaLibrary.PlayOrder order) {
+        switch (order) {
+            case NAME:
+                return getString(R.string.settings_order_name);
+            case DATE:
+                return getString(R.string.settings_order_date);
+            default:
+                return getString(R.string.settings_order_random);
+        }
+    }
+
+    private void choosePlayOrder() {
+        MediaLibrary.PlayOrder[] orders = {
+                MediaLibrary.PlayOrder.RANDOM,
+                MediaLibrary.PlayOrder.NAME,
+                MediaLibrary.PlayOrder.DATE
+        };
+        MediaLibrary.PlayOrder current = MediaLibrary.playOrder(this);
+        String[] labels = new String[orders.length];
+        int checked = 0;
+        for (int i = 0; i < orders.length; i++) {
+            labels[i] = orderLabel(orders[i]);
+            if (orders[i] == current) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_play_order)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    MediaLibrary.setStringConfig(this, "media.order",
+                            orders[which].configValue);
+                    playOrderValue.setText(orderLabel(orders[which]));
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    private void chooseWallpaperInterval() {
+        int current = MediaLibrary.wallpaperIntervalSeconds(this);
+        int[] options = withCurrent(new int[]{5, 10, 15, 30, 60, 120}, current);
+        String[] labels = new String[options.length];
+        int checked = 0;
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = getString(R.string.settings_seconds_value, options[i]);
+            if (options[i] == current) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_wallpaper_interval)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    MediaLibrary.setIntConfig(this, "wallpaper.interval.seconds", options[which]);
+                    wallpaperIntervalValue.setText(getString(
+                            R.string.settings_wallpaper_interval_hint, options[which]));
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    private void chooseWallpaperFade() {
+        int current = MediaLibrary.fadeMs(this, "wallpaper.fade.ms");
+        int[] options = withCurrent(new int[]{0, 250, 500, 1000, 2000, 3000}, current);
+        String[] labels = new String[options.length];
+        int checked = 0;
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = options[i] <= 0
+                    ? getString(R.string.settings_wallpaper_fade_off)
+                    : getString(R.string.settings_ms_value, options[i]);
+            if (options[i] == current) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_wallpaper_fade)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    MediaLibrary.setIntConfig(this, "wallpaper.fade.ms", options[which]);
+                    wallpaperFadeValue.setText(fadeHint(options[which]));
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    private static int[] withCurrent(int[] options, int current) {
+        for (int option : options) {
+            if (option == current) {
+                return options;
+            }
+        }
+        int[] result = Arrays.copyOf(options, options.length + 1);
+        result[options.length] = current;
+        Arrays.sort(result);
+        return result;
     }
 
     private void attachFocus(View row) {
@@ -459,9 +628,14 @@ public class SettingsActivity extends Activity {
     private void setScreensaver() {
         ComponentName component = new ComponentName(this, ScreensaverService.class);
         String flat = component.flattenToShortString();
+        boolean tv = MediaLibrary.isTelevision(this);
         if (checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
                 != PackageManager.PERMISSION_GRANTED) {
-            showScreensaverPermission();
+            if (tv) {
+                showScreensaverPermission();
+            } else {
+                showScreenSaverPicker();
+            }
             return;
         }
         try {
@@ -472,12 +646,18 @@ public class SettingsActivity extends Activity {
                 // Turn on the dream triggers too, as the README's manual steps do.
                 Settings.Secure.putInt(getContentResolver(), "screensaver_enabled", 1);
                 Settings.Secure.putInt(getContentResolver(), "screensaver_activate_on_sleep", 1);
-                toast(getString(R.string.settings_screensaver_done));
+                toast(getString(tv ? R.string.settings_screensaver_done
+                        : R.string.settings_screensaver_done_phone));
             } else {
-                toast(getString(R.string.settings_screensaver_failed));
+                toast(getString(tv ? R.string.settings_screensaver_failed
+                        : R.string.settings_screensaver_failed_phone));
             }
         } catch (SecurityException error) {
-            showScreensaverPermission();
+            if (tv) {
+                showScreensaverPermission();
+            } else {
+                showScreenSaverPicker();
+            }
         }
     }
 
@@ -486,6 +666,16 @@ public class SettingsActivity extends Activity {
                 .setTitle(R.string.settings_set_screensaver)
                 .setMessage(R.string.settings_screensaver_permission)
                 .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void showScreenSaverPicker() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_set_screensaver)
+                .setMessage(R.string.settings_screensaver_picker)
+                .setPositiveButton(R.string.settings_open_action,
+                        (dialog, which) -> openScreensaverSettings())
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

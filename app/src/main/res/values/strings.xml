@@ -12,6 +12,11 @@
         <item quantity="other">%1$d wallpapers\nOK / Right: next   Left: previous   Back: exit</item>
     </plurals>
 
+    <plurals name="viewer_hint_touch">
+        <item quantity="one">%1$d wallpaper\nTap right: next   Tap left: previous   Back: exit</item>
+        <item quantity="other">%1$d wallpapers\nTap right: next   Tap left: previous   Back: exit</item>
+    </plurals>
+
     <plurals name="video_count">
         <item quantity="one">%1$d video</item>
         <item quantity="other">%1$d videos</item>
@@ -25,17 +30,37 @@
     <string name="settings_add_folder_hint">Copy videos and images into Glowreel</string>
     <string name="settings_clock">Show clock</string>
     <string name="settings_clock_hint">Display the time over the screensaver</string>
+    <string name="settings_clock_hint_phone">Display the time over the screen saver and preview</string>
+    <string name="settings_play_order">Play order</string>
+    <string name="settings_order_random">Random</string>
+    <string name="settings_order_name">File name</string>
+    <string name="settings_order_date">Date</string>
     <string name="settings_preview">Open preview</string>
     <string name="settings_preview_hint">Full-screen slideshow with D-pad controls</string>
+    <string name="settings_preview_hint_phone">Full-screen slideshow</string>
+    <string name="settings_wallpaper_interval">Wallpaper interval</string>
+    <string name="settings_wallpaper_interval_hint">%1$d seconds per wallpaper</string>
+    <string name="settings_wallpaper_fade">Wallpaper fade</string>
+    <string name="settings_wallpaper_fade_hint">%1$d ms crossfade</string>
+    <string name="settings_wallpaper_fade_off">No crossfade</string>
+    <string name="settings_seconds_value">%1$d seconds</string>
+    <string name="settings_ms_value">%1$d ms</string>
     <string name="settings_set_screensaver">Set as screensaver</string>
     <string name="settings_set_screensaver_hint">Make Glowreel the ambient screensaver</string>
+    <string name="settings_set_screensaver_hint_phone">Make Glowreel the system screen saver</string>
     <string name="settings_set_wallpaper">Set as live wallpaper</string>
     <string name="settings_set_wallpaper_hint">Works on launchers that support live wallpapers</string>
     <string name="settings_open_settings">Open TV settings</string>
     <string name="settings_open_settings_hint">Android TV ambient settings</string>
+    <string name="settings_open_screen_saver">Open screen saver settings</string>
+    <string name="settings_open_screen_saver_hint">Pick Glowreel in the system list</string>
     <string name="settings_screensaver_done">Glowreel is now the ambient screensaver.</string>
+    <string name="settings_screensaver_done_phone">Glowreel is now the screen saver.</string>
     <string name="settings_screensaver_permission">Screensaver setup needs a one-time adb grant: adb shell pm grant nz.aghent.glowreel android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="settings_screensaver_picker">Android lists Glowreel in Settings, Screen saver. Open that screen and pick Glowreel to make it the system screen saver.</string>
+    <string name="settings_open_action">Open</string>
     <string name="settings_screensaver_failed">Could not set the screensaver. Reapply it from Android TV settings.</string>
+    <string name="settings_screensaver_failed_phone">Could not set the screen saver. Pick Glowreel in Settings, Screen saver.</string>
     <string name="settings_wallpaper_unavailable">This launcher does not support live wallpapers.</string>
     <string name="settings_importing">Importing media. Large folders can take a while.</string>
     <string name="settings_import_failed">Import failed: %1$s. Add the folder again.</string>
@@ -53,4 +78,5 @@
     </plurals>
     <string name="settings_no_picker">No document picker is installed.</string>
     <string name="settings_note">Google TV does not list third-party screensavers. Open Settings, System, Ambient Screensaver, Start now.</string>
+    <string name="settings_note_phone">Glowreel is listed in Settings, Screen saver. Pick it there, or use Set as live wallpaper.</string>
 </resources>

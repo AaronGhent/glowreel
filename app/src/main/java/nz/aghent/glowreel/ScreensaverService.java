@@ -54,6 +54,7 @@ public class ScreensaverService extends DreamService {
 
     private List<MediaLibrary.MediaItem> items;
     private int itemIndex;
+    private boolean randomOrder;
     private int durationMs;
     private boolean dreaming;
     private boolean clockEnabled;
@@ -115,7 +116,8 @@ public class ScreensaverService extends DreamService {
         if (!dreaming) {
             return;
         }
-        items = MediaLibrary.shuffledMediaCopy(MediaLibrary.allMedia(this));
+        randomOrder = MediaLibrary.playOrder(this) == MediaLibrary.PlayOrder.RANDOM;
+        items = MediaLibrary.orderedMedia(this);
         itemIndex = 0;
         if (items.isEmpty()) {
             showNoMedia();
@@ -201,7 +203,9 @@ public class ScreensaverService extends DreamService {
 
     private MediaLibrary.MediaItem nextItem() {
         if (itemIndex >= items.size()) {
-            Collections.shuffle(items);
+            if (randomOrder) {
+                Collections.shuffle(items);
+            }
             itemIndex = 0;
         }
         return items.get(itemIndex++);

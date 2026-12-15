@@ -53,6 +53,7 @@ mise.local.toml
 .emulator/
 screenshots/viewer-emulator.png
 screenshots/screensaver-emulator.png
+screenshots/wallpaper-emulator.png
 
 # Local media libraries. The bundled 1080p defaults live in
 # app/src/main/assets/defaults.

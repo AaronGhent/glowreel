@@ -1,6 +1,7 @@
 package nz.aghent.glowreel;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -8,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -68,6 +70,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (MediaLibrary.isTelevision(this)) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -118,7 +123,7 @@ public class MainActivity extends Activity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        items = MediaLibrary.shuffledMediaCopy(MediaLibrary.allMedia(this));
+        items = MediaLibrary.orderedMedia(this);
         int imageCount = 0;
         int videoCount = 0;
         for (MediaLibrary.MediaItem item : items) {
@@ -137,8 +142,10 @@ public class MainActivity extends Activity {
             return;
         }
 
+        int hintRes = MediaLibrary.isTelevision(this)
+                ? R.plurals.viewer_hint : R.plurals.viewer_hint_touch;
         String wallpaperText = getResources().getQuantityString(
-                R.plurals.viewer_hint, imageCount, imageCount);
+                hintRes, imageCount, imageCount);
         String videoText = getResources().getQuantityString(
                 R.plurals.video_count, videoCount, videoCount);
         overlay.setText(getString(R.string.viewer_status, wallpaperText, videoText));
@@ -245,6 +252,16 @@ public class MainActivity extends Activity {
             delay = intervalMs;
         }
         handler.postDelayed(goNext, delay);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_UP) {
+            showOverlay();
+            int width = root.getWidth();
+            show(event.getX() < width / 2f ? index - 1 : index + 1);
+        }
+        return true;
     }
 
     @Override

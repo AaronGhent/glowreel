@@ -39,7 +39,7 @@ jobs:
           done
 
       - name: Build, lint and test
-        run: ./gradlew assembleDebug lintDebug testDebugUnitTest --stacktrace
+        run: ./gradlew assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
