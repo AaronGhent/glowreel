@@ -92,7 +92,9 @@ shows the middle of the frame.
 - Short clips loop in whole multiples, at least twice. Clips longer than the
   target hold play once.
 - Animated GIFs use `Movie`; stills and GIFs hold for the target duration.
-  GIFs over 20 MB are left out because decoding them takes seconds on TV hardware.
+  GIFs over 20 MB, wider than 1 megapixel, or over 60 million pixel-frames
+  (width times height times frames) are left out because decoding and drawing
+  them stalls TV hardware.
 - Video and image layers center-crop to fill the screen.
 - Decoder selection checks the codec's real capabilities (size, frame rate,
   profile and level). `auto` prefers software up to 1080p, then falls back to a
@@ -292,7 +294,8 @@ How it works:
 1. Glowreel's `MediaProvider` exposes a read-only list at
    `content://nz.aghent.glowreel.media/items` and the files under
    `content://nz.aghent.glowreel.media/file/...`. The list comes from
-   `MediaLibrary.allMedia`, so `media.order` and the 20 MB GIF limit apply.
+   `MediaLibrary.allMedia`, so `media.order` and the GIF size and
+   pixel-frame limits apply.
    Paths are restricted to Glowreel's own media folder.
 2. The plugin's `WallpaperProviderService` implements Projectivy's
    `IWallpaperProviderService` AIDL API v1. On `Event.TimeElapsed` it queries

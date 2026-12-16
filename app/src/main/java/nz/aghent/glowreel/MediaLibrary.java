@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -74,6 +75,8 @@ public final class MediaLibrary {
     private static final int MIN_SLIDESHOW_SECONDS = 3;
     /** Movie.decodeFile takes seconds on large GIFs; skip them so the dream stays responsive. */
     private static final long MAX_GIF_BYTES = 20L * 1024 * 1024;
+    private static final long MAX_GIF_AREA = 1_000_000L;
+    private static final long MAX_GIF_PIXEL_FRAMES = 60_000_000L;
 
     private static final String[] MEDIA_EXTENSIONS = {
             ".mp4", ".webm", ".gifv", ".m4v", ".mov",
@@ -114,7 +117,7 @@ public final class MediaLibrary {
         List<MediaItem> result = new ArrayList<>();
         for (File file : listFiles(screensaverDir(context), MEDIA_EXTENSIONS)) {
             Type type = detectType(file);
-            if (type == Type.GIF && file.length() > MAX_GIF_BYTES) {
+            if (type == Type.GIF && !gifWithinBudget(file)) {
                 continue;
             }
             if (type != null) {
@@ -129,7 +132,7 @@ public final class MediaLibrary {
         List<MediaItem> result = new ArrayList<>();
         for (File file : listFiles(wallpaperDir(context), MEDIA_EXTENSIONS)) {
             Type type = detectType(file);
-            if (type == Type.GIF && file.length() > MAX_GIF_BYTES) {
+            if (type == Type.GIF && !gifWithinBudget(file)) {
                 continue;
             }
             if (type != null) {
@@ -170,6 +173,91 @@ public final class MediaLibrary {
     }
 
     /** Every supported item across both trees, used by the live wallpaper. */
+    /** True when a GIF is small enough for Movie to decode and draw smoothly. */
+    private static boolean gifWithinBudget(File file) {
+        if (file.length() > MAX_GIF_BYTES) {
+            return false;
+        }
+        long pixelFrames = gifPixelFrames(file);
+        return pixelFrames > 0 && pixelFrames <= MAX_GIF_PIXEL_FRAMES;
+    }
+
+    /**
+     * Reads the GIF logical screen size and counts image descriptors without
+     * decoding pixels. Returns width * height * frames, or Long.MAX_VALUE when
+     * the file is malformed or exceeds the area limit.
+     */
+    private static long gifPixelFrames(File file) {
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            long length = raf.length();
+            if (length < 13) {
+                return Long.MAX_VALUE;
+            }
+            byte[] header = new byte[13];
+            raf.readFully(header);
+            if (header[0] != 'G' || header[1] != 'I' || header[2] != 'F') {
+                return Long.MAX_VALUE;
+            }
+            int width = (header[6] & 0xff) | ((header[7] & 0xff) << 8);
+            int height = (header[8] & 0xff) | ((header[9] & 0xff) << 8);
+            long area = (long) width * height;
+            if (area <= 0 || area > MAX_GIF_AREA) {
+                return Long.MAX_VALUE;
+            }
+            int packed = header[10] & 0xff;
+            if ((packed & 0x80) != 0) {
+                skipTo(raf, raf.getFilePointer() + 3L * (1 << ((packed & 0x07) + 1)), length);
+            }
+            long frames = 0;
+            while (raf.getFilePointer() < length) {
+                int block = raf.read();
+                if (block < 0 || block == 0x3b) {
+                    break;
+                }
+                if (block == 0x21) {
+                    raf.read();
+                    if (!skipSubBlocks(raf, length)) {
+                        break;
+                    }
+                } else if (block == 0x2c) {
+                    frames++;
+                    if (frames * area > MAX_GIF_PIXEL_FRAMES) {
+                        return Long.MAX_VALUE;
+                    }
+                    byte[] descriptor = new byte[9];
+                    raf.readFully(descriptor);
+                    int imagePacked = descriptor[8] & 0xff;
+                    if ((imagePacked & 0x80) != 0) {
+                        skipTo(raf, raf.getFilePointer() + 3L * (1 << ((imagePacked & 0x07) + 1)), length);
+                    }
+                    raf.read();
+                    if (!skipSubBlocks(raf, length)) {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+            return frames == 0 ? Long.MAX_VALUE : area * frames;
+        } catch (IOException error) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private static boolean skipSubBlocks(RandomAccessFile raf, long length) throws IOException {
+        while (true) {
+            int size = raf.read();
+            if (size <= 0) {
+                return size == 0;
+            }
+            skipTo(raf, raf.getFilePointer() + size, length);
+        }
+    }
+
+    private static void skipTo(RandomAccessFile raf, long position, long length) throws IOException {
+        raf.seek(Math.min(position, length));
+    }
+
     public static List<MediaItem> allMedia(Context context) {
         List<MediaItem> result = new ArrayList<>(screensaverMedia(context));
         result.addAll(wallpaperMedia(context));
