@@ -114,7 +114,7 @@ shows the middle of the frame.
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.1 (versionCode 2) |
+| App version | 1.2 (versionCode 3) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so
@@ -315,7 +315,8 @@ adb install -r projectivy-plugin/build/outputs/apk/debug/projectivy-plugin-debug
 On the TV, open Glowreel once so media exists, then in Projectivy open Settings,
 Appearance, Wallpaper, Launcher wallpaper and pick Glowreel Wallpapers. Restart
 Projectivy after installing the plugin if the entry is not listed yet. Some
-Projectivy builds show provider plugins only with Premium.
+Projectivy builds show provider plugins only with Premium. The GitHub release
+also carries the signed plugin APK as `glowreel-projectivy-plugin.apk`.
 
 Projectivy controls how provider wallpapers change: its Image transition
 setting (Fade, Zoom, slides) and Update frequency. The plugin API has no

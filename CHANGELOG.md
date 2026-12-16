@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2 (versionCode 3)
+
+- Playback: GIF and image decoding and playlist scanning run off the main
+  thread, so large GIFs no longer freeze the screensaver, viewer or live
+  wallpaper. GIFs over 20 MB are skipped.
+- Dream: a video that fails decoding after its first frame releases its player
+  and advances instead of holding a black screen.
+- Crossfade: default wallpaper and screensaver fade is 2 seconds.
+- Projectivy: added the Glowreel Wallpapers provider plugin (separate APK) and
+  a read-only MediaProvider that serves Glowreel media to it.
+- Docs: Projectivy plugin, emulator, test and troubleshooting notes.
+
 ## 1.1 (versionCode 2)
 
 - Phone support: the setup screen follows device rotation, uses phone wording
