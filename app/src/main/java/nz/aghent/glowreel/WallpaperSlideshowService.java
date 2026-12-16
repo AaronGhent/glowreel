@@ -90,12 +90,25 @@ public class WallpaperSlideshowService extends WallpaperService {
             if (visible) {
                 // Reload each time the wallpaper is shown, so imports made while it
                 // was hidden appear without restarting the service.
-                shuffleOrder = MediaLibrary.playOrder(WallpaperSlideshowService.this)
-                        == MediaLibrary.PlayOrder.RANDOM;
-                items = MediaLibrary.orderedMedia(WallpaperSlideshowService.this);
-                index = 0;
-                skips = 0;
-                startCurrent();
+                items = null;
+                releaseCurrent();
+                final int token = ++showToken;
+                new Thread(() -> {
+                    final boolean shuffle = MediaLibrary.playOrder(WallpaperSlideshowService.this)
+                            == MediaLibrary.PlayOrder.RANDOM;
+                    final List<MediaLibrary.MediaItem> loaded =
+                            MediaLibrary.orderedMedia(WallpaperSlideshowService.this);
+                    handler.post(() -> {
+                        if (token != showToken || !visible) {
+                            return;
+                        }
+                        shuffleOrder = shuffle;
+                        items = loaded;
+                        index = 0;
+                        skips = 0;
+                        startCurrent();
+                    });
+                }, "wallpaper-scan").start();
             } else {
                 releaseCurrent();
             }

@@ -119,36 +119,31 @@ public class ScreensaverService extends DreamService {
         if (!dreaming) {
             return;
         }
-        randomOrder = MediaLibrary.playOrder(this) == MediaLibrary.PlayOrder.RANDOM;
-        items = MediaLibrary.orderedMedia(this);
-        itemIndex = 0;
-        if (items.isEmpty()) {
-            showNoMedia();
-            return;
-        }
-
-        int minShortSide = MediaLibrary.intConfig(this, "screensaver.min.shortside", 0);
-        if (minShortSide <= 0) {
-            playNext();
-            return;
-        }
-
-        final List<MediaLibrary.MediaItem> candidates = items;
+        final int token = showToken;
+        final int minShortSide = MediaLibrary.intConfig(this, "screensaver.min.shortside", 0);
         new Thread(() -> {
-            List<MediaLibrary.MediaItem> playable = new ArrayList<>();
-            for (MediaLibrary.MediaItem item : candidates) {
-                if (item.type != MediaLibrary.Type.VIDEO
-                        || MediaLibrary.videoShortSide(item.file) >= minShortSide) {
-                    playable.add(item);
+            final boolean random = MediaLibrary.playOrder(this)
+                    == MediaLibrary.PlayOrder.RANDOM;
+            List<MediaLibrary.MediaItem> loaded = MediaLibrary.orderedMedia(this);
+            if (minShortSide > 0) {
+                List<MediaLibrary.MediaItem> playable = new ArrayList<>();
+                for (MediaLibrary.MediaItem item : loaded) {
+                    if (item.type != MediaLibrary.Type.VIDEO
+                            || MediaLibrary.videoShortSide(item.file) >= minShortSide) {
+                        playable.add(item);
+                    }
                 }
+                Log.i(TAG, "Media: " + playable.size() + "/" + loaded.size()
+                        + " (min short side " + minShortSide + ")");
+                loaded = playable;
             }
-            Log.i(TAG, "Media: " + playable.size() + "/" + candidates.size()
-                    + " (min short side " + minShortSide + ")");
+            final List<MediaLibrary.MediaItem> result = loaded;
             handler.post(() -> {
-                if (!dreaming) {
+                if (!dreaming || token != showToken) {
                     return;
                 }
-                items = playable;
+                randomOrder = random;
+                items = result;
                 itemIndex = 0;
                 if (items.isEmpty()) {
                     showNoMedia();
@@ -156,7 +151,7 @@ public class ScreensaverService extends DreamService {
                     playNext();
                 }
             });
-        }, "media-filter").start();
+        }, "media-scan").start();
     }
 
     private void playNext() {

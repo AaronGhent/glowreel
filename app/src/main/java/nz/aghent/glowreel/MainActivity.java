@@ -126,7 +126,17 @@ public class MainActivity extends Activity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        items = MediaLibrary.orderedMedia(this);
+        new Thread(() -> {
+            final List<MediaLibrary.MediaItem> loaded = MediaLibrary.orderedMedia(this);
+            handler.post(() -> applyMedia(loaded));
+        }, "media-scan").start();
+    }
+
+    private void applyMedia(List<MediaLibrary.MediaItem> loaded) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        items = loaded;
         int imageCount = 0;
         int videoCount = 0;
         for (MediaLibrary.MediaItem item : items) {
