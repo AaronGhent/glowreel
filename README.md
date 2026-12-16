@@ -33,6 +33,9 @@ accepted.
   videos from both media folders. It does not draw a clock; use a clock widget.
   Launch the app once so the bundled clips are copied. The stock Google TV
   launcher ignores it.
+- **Projectivy wallpaper plugin (optional)**: a second APK in this repo
+  (`projectivy-plugin/`) serves Glowreel media to Projectivy Launcher's own
+  wallpaper provider API on devices that do not support live wallpapers.
 - **Offline**: no network, no cloud, no storage permission. The app reads only
   its own external files folder.
 - **Default media**: the APK bundles four starter clips, so a fresh install
@@ -173,6 +176,13 @@ mise run build
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
+The Projectivy plugin is a separate module and APK:
+
+```bash
+./gradlew :projectivy-plugin:assembleDebug
+# projectivy-plugin/build/outputs/apk/debug/projectivy-plugin-debug.apk
+```
+
 ## Release
 
 Signing key setup, the signed AAB build, the workflow secrets and the store
@@ -265,6 +275,54 @@ Restore the stock screensaver:
 ```bash
 adb -s "$TV" shell settings put secure screensaver_components com.google.android.apps.tv.dreamx/.service.Backdrop
 ```
+
+## Projectivy wallpaper plugin
+
+Projectivy Launcher does not use Android live wallpapers. It has its own
+wallpaper provider API instead, and this repo includes a second app for it:
+
+| Module | Application ID | Purpose |
+| --- | --- | --- |
+| `:app` | `nz.aghent.glowreel` | Glowreel screensaver, viewer, live wallpaper and setup |
+| `:projectivy-plugin` | `tv.projectivy.plugin.wallpaperprovider.glowreel` | Glowreel Wallpapers provider for Projectivy |
+
+How it works:
+
+1. Glowreel's `MediaProvider` exposes a read-only list at
+   `content://nz.aghent.glowreel.media/items` and the files under
+   `content://nz.aghent.glowreel.media/file/...`. The list comes from
+   `MediaLibrary.allMedia`, so `media.order` and the 20 MB GIF limit apply.
+   Paths are restricted to Glowreel's own media folder.
+2. The plugin's `WallpaperProviderService` implements Projectivy's
+   `IWallpaperProviderService` AIDL API v1. On `Event.TimeElapsed` it queries
+   the provider and returns `Wallpaper` entries: videos as `TYPE_VIDEO`, GIFs
+   and images as `TYPE_IMAGE`, with crop display mode and Glowreel as author
+   and source.
+3. Projectivy caches the list for 30 minutes (`itemsCacheDurationMillis`) and
+   picks wallpapers using its own update frequency and transition settings.
+   The plugin holds no state; its settings screen only explains where to change
+   media.
+
+Install both APKs:
+
+```bash
+./gradlew :app:assembleDebug :projectivy-plugin:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r projectivy-plugin/build/outputs/apk/debug/projectivy-plugin-debug.apk
+```
+
+On the TV, open Glowreel once so media exists, then in Projectivy open Settings,
+Appearance, Wallpaper, Launcher wallpaper and pick Glowreel Wallpapers. Restart
+Projectivy after installing the plugin if the entry is not listed yet. Some
+Projectivy builds show provider plugins only with Premium.
+
+Limits seen on the WK08K projector: Projectivy's video wallpaper path fails on
+the MediaTek OMX H.264 decoder (even for a 720p Main profile transcode), so
+video wallpapers show a still frame. GIFs are sent as `IMAGE` and also show as
+a still image in Projectivy. The plugin is a separate APK, not part of the
+Glowreel release download; build it from source. The AIDL files come from the
+Apache 2.0 Projectivy wallpaper provider template
+(`spocky/projectivy-plugin-wallpaper-provider`).
 
 ## Media
 
