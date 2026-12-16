@@ -92,7 +92,9 @@ shows the middle of the frame.
 - Decoder selection checks the codec's real capabilities (size, frame rate,
   profile and level). `auto` prefers software up to 1080p, then falls back to a
   supported decoder. A decode error retries once with the other decoder.
-- Unsupported codecs are skipped instead of stopping the dream.
+- Unsupported codecs are skipped instead of stopping the dream. A clip that fails
+  decoding after its first frame releases its player and advances instead of
+  holding a black screen.
 - The viewer gives every video a watchdog at its duration plus five seconds, so
   a stalled player cannot freeze the preview.
 - The clock uses the system 12 or 24 hour setting.

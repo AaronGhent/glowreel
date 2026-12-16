@@ -276,11 +276,11 @@ final class MediaLayers {
                 @Override
                 public void onPlayerError(PlaybackException error) {
                     if (isDecodingError(error) && readyNotified) {
-                        // Already on screen. The hold timer or watchdog will move
-                        // on; a retry here would fight the next layer.
+                        // Already on screen. Advance instead of holding a black layer
+                        // until the hold timer expires.
                         Log.w(TAG, "Video error after first frame " + file.getName()
-                                + " (" + error.getErrorCodeName() + ")");
-                        view.post(VideoLayer.this::releasePlayer);
+                                + " (" + error.getErrorCodeName() + "), advancing");
+                        fail();
                         return;
                     }
                     if (!retried && isDecodingError(error)) {
