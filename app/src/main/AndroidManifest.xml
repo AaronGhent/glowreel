@@ -65,6 +65,13 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/wallpaper_info" />
         </service>
+
+        <provider
+            android:name=".MediaProvider"
+            android:authorities="nz.aghent.glowreel.media"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            tools:ignore="ExportedContentProvider" />
     </application>
 
 </manifest>

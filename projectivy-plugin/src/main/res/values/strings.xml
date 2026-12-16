@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugin_name">Glowreel Wallpapers</string>
+    <string name="plugin_uuid">e785608c-c2fa-4c61-88df-651c3c395b0a</string>
+    <string name="settings_message">Glowreel Wallpapers uses the media in Glowreel\'s screensaver and wallpaper folders.\n\nChange media and play order in Glowreel, then pick Glowreel Wallpapers in Projectivy under Appearance, Wallpaper, Launcher wallpaper.</string>
+</resources>
