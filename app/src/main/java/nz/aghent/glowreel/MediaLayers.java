@@ -44,9 +44,19 @@ final class MediaLayers {
         return bitmap == null ? null : new ImageLayer(context, bitmap, holdMs);
     }
 
+    /** A still image layer from a bitmap decoded off the main thread. */
+    static Crossfade.Layer image(Context context, Bitmap bitmap, long holdMs) {
+        return bitmap == null ? null : new ImageLayer(context, bitmap, holdMs);
+    }
+
     /** An animated GIF, or null when the file cannot be decoded. */
     static Crossfade.Layer gif(Context context, File file, long holdMs) {
         Movie movie = Movie.decodeFile(file.getAbsolutePath());
+        return movie == null ? null : new GifLayer(context, movie, holdMs);
+    }
+
+    /** A GIF layer from a movie decoded off the main thread. */
+    static Crossfade.Layer gif(Context context, Movie movie, long holdMs) {
         return movie == null ? null : new GifLayer(context, movie, holdMs);
     }
 

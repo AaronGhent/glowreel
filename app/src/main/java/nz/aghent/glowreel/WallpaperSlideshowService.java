@@ -44,6 +44,7 @@ public class WallpaperSlideshowService extends WallpaperService {
 
         private List<MediaLibrary.MediaItem> items;
         private int index;
+        private int showToken;
         private int width = 1920;
         private int height = 1080;
         private int intervalMs = 30_000;
@@ -142,15 +143,16 @@ public class WallpaperSlideshowService extends WallpaperService {
             }
             MediaLibrary.MediaItem item = items.get(index % items.size());
             started = true;
+            final int token = ++showToken;
             switch (item.type) {
                 case VIDEO:
                     startVideo(item.file);
                     break;
                 case GIF:
-                    startGif(item.file);
+                    decodeGif(item.file, token);
                     break;
                 case IMAGE:
-                    showImage(item.file);
+                    decodeImage(item.file, token);
                     break;
             }
             scheduleNext();
@@ -204,26 +206,44 @@ public class WallpaperSlideshowService extends WallpaperService {
             }
         }
 
-        private void startGif(File file) {
-            currentGif = Movie.decodeFile(file.getAbsolutePath());
-            if (currentGif == null) {
-                Log.w(TAG, "Could not decode GIF " + file);
-                skipCurrent();
-                return;
-            }
-            gifStart = SystemClock.uptimeMillis();
-            drawGifFrame();
-            handler.postDelayed(gifFrame, GIF_FRAME_MS);
+        private void decodeGif(File file, int token) {
+            new Thread(() -> {
+                Movie movie = Movie.decodeFile(file.getAbsolutePath());
+                handler.post(() -> {
+                    if (token != showToken || !started || !visible) {
+                        return;
+                    }
+                    if (movie == null) {
+                        Log.w(TAG, "Could not decode GIF " + file);
+                        skipCurrent();
+                        return;
+                    }
+                    currentGif = movie;
+                    gifStart = SystemClock.uptimeMillis();
+                    drawGifFrame();
+                    handler.postDelayed(gifFrame, GIF_FRAME_MS);
+                });
+            }, "wallpaper-gif").start();
         }
 
-        private void showImage(File file) {
-            Bitmap bitmap = decodeSampled(file);
-            if (bitmap == null) {
-                skipCurrent();
-                return;
-            }
-            currentBitmap = bitmap;
-            drawImage();
+        private void decodeImage(File file, int token) {
+            new Thread(() -> {
+                Bitmap bitmap = decodeSampled(file);
+                handler.post(() -> {
+                    if (token != showToken || !started || !visible) {
+                        if (bitmap != null) {
+                            bitmap.recycle();
+                        }
+                        return;
+                    }
+                    if (bitmap == null) {
+                        skipCurrent();
+                        return;
+                    }
+                    currentBitmap = bitmap;
+                    drawImage();
+                });
+            }, "wallpaper-image").start();
         }
 
         private void skipCurrent() {
@@ -254,6 +274,7 @@ public class WallpaperSlideshowService extends WallpaperService {
         private void releaseCurrent() {
             handler.removeCallbacks(advance);
             handler.removeCallbacks(gifFrame);
+            showToken++;
             started = false;
             currentGif = null;
             if (player != null) {

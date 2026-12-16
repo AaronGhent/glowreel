@@ -1,6 +1,8 @@
 package nz.aghent.glowreel;
 
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Movie;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.dreams.DreamService;
@@ -54,6 +56,7 @@ public class ScreensaverService extends DreamService {
 
     private List<MediaLibrary.MediaItem> items;
     private int itemIndex;
+    private int showToken;
     private boolean randomOrder;
     private int durationMs;
     private boolean dreaming;
@@ -164,32 +167,50 @@ public class ScreensaverService extends DreamService {
         MediaLibrary.MediaItem item = nextItem();
         Log.i(TAG, "Showing " + item.type + " " + item.file.getName());
         message.setVisibility(View.GONE);
+        final int token = ++showToken;
 
-        Crossfade.Layer layer = createLayer(item);
+        if (item.type == MediaLibrary.Type.VIDEO) {
+            showLayer(new MediaLayers.VideoLayer(this, item.file, durationMs), token);
+            return;
+        }
+
+        final int width = getResources().getDisplayMetrics().widthPixels;
+        final int height = getResources().getDisplayMetrics().heightPixels;
+        new Thread(() -> {
+            final Movie movie;
+            final Bitmap bitmap;
+            if (item.type == MediaLibrary.Type.GIF) {
+                movie = Movie.decodeFile(item.file.getAbsolutePath());
+                bitmap = null;
+            } else {
+                movie = null;
+                bitmap = MediaLibrary.decodeSampled(item.file, width, height);
+            }
+            handler.post(() -> {
+                if (!dreaming || token != showToken) {
+                    if (bitmap != null) {
+                        bitmap.recycle();
+                    }
+                    return;
+                }
+                Crossfade.Layer layer = movie != null
+                        ? MediaLayers.gif(this, movie, durationMs)
+                        : MediaLayers.image(this, bitmap, durationMs);
+                showLayer(layer, token);
+            });
+        }, "decode-" + item.file.getName()).start();
+    }
+
+    private void showLayer(Crossfade.Layer layer, int token) {
         if (layer == null) {
             handler.postDelayed(advanceItem, 500);
             return;
         }
         crossfade.show(layer, () -> {
-            if (dreaming) {
+            if (dreaming && token == showToken) {
                 handler.postDelayed(advanceItem, 750);
             }
         });
-    }
-
-    private Crossfade.Layer createLayer(MediaLibrary.MediaItem item) {
-        switch (item.type) {
-            case VIDEO:
-                return new MediaLayers.VideoLayer(this, item.file, durationMs);
-            case GIF:
-                return MediaLayers.gif(this, item.file, durationMs);
-            default:
-                return MediaLayers.image(this,
-                        item.file,
-                        getResources().getDisplayMetrics().widthPixels,
-                        getResources().getDisplayMetrics().heightPixels,
-                        durationMs);
-        }
     }
 
     /** Starts the timer for the next item once a layer begins to show. */
@@ -221,6 +242,7 @@ public class ScreensaverService extends DreamService {
     @Override
     public void onDreamingStopped() {
         dreaming = false;
+        showToken++;
         handler.removeCallbacksAndMessages(null);
         crossfade.releaseAll();
         super.onDreamingStopped();

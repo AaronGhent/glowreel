@@ -2,7 +2,9 @@ package nz.aghent.glowreel;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Movie;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -41,6 +43,7 @@ public class MainActivity extends Activity {
 
     private List<MediaLibrary.MediaItem> items = new ArrayList<>();
     private int index;
+    private int showToken;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int intervalMs = 30_000;
@@ -171,6 +174,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        showToken++;
         handler.removeCallbacks(goNext);
         handler.removeCallbacks(clockTick);
         handler.removeCallbacks(hideOverlay);
@@ -180,6 +184,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        showToken++;
         handler.removeCallbacksAndMessages(null);
         crossfade.releaseAll();
         super.onDestroy();
@@ -209,32 +214,56 @@ public class MainActivity extends Activity {
         index = Math.floorMod(position, items.size());
         final int shownAt = index;
         MediaLibrary.MediaItem item = items.get(index);
+        final int token = ++showToken;
 
-        Crossfade.Layer layer;
-        switch (item.type) {
-            case VIDEO:
-                MediaLayers.VideoLayer video = new MediaLayers.VideoLayer(this, item.file, 0);
-                // Videos play once and advance when they end, unless the user has
-                // already moved on.
-                video.setOnEnded(() -> {
-                    if (resumed && index == shownAt) {
-                        show(index + 1);
-                    }
-                });
-                layer = video;
-                break;
-            case GIF:
-                layer = MediaLayers.gif(this, item.file, intervalMs);
-                break;
-            default:
-                layer = MediaLayers.image(this, item.file, IMAGE_WIDTH, IMAGE_HEIGHT, intervalMs);
-                break;
+        if (item.type == MediaLibrary.Type.VIDEO) {
+            MediaLayers.VideoLayer video = new MediaLayers.VideoLayer(this, item.file, 0);
+            // Videos play once and advance when they end, unless the user has
+            // already moved on.
+            video.setOnEnded(() -> {
+                if (resumed && index == shownAt) {
+                    show(index + 1);
+                }
+            });
+            showLayer(video, token);
+            return;
         }
+
+        new Thread(() -> {
+            final Movie movie;
+            final Bitmap bitmap;
+            if (item.type == MediaLibrary.Type.GIF) {
+                movie = Movie.decodeFile(item.file.getAbsolutePath());
+                bitmap = null;
+            } else {
+                movie = null;
+                bitmap = MediaLibrary.decodeSampled(item.file, IMAGE_WIDTH, IMAGE_HEIGHT);
+            }
+            handler.post(() -> {
+                if (token != showToken || isFinishing() || isDestroyed()) {
+                    if (bitmap != null) {
+                        bitmap.recycle();
+                    }
+                    return;
+                }
+                Crossfade.Layer layer = movie != null
+                        ? MediaLayers.gif(this, movie, intervalMs)
+                        : MediaLayers.image(this, bitmap, intervalMs);
+                showLayer(layer, token);
+            });
+        }, "decode-" + item.file.getName()).start();
+    }
+
+    private void showLayer(Crossfade.Layer layer, int token) {
         if (layer == null) {
             handler.postDelayed(goNext, 500);
             return;
         }
-        crossfade.show(layer, () -> handler.postDelayed(goNext, 750));
+        crossfade.show(layer, () -> {
+            if (token == showToken) {
+                handler.postDelayed(goNext, 750);
+            }
+        });
     }
 
     /** Starts the advance timer once a layer begins to show. Videos also get a
