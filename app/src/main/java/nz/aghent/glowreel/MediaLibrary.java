@@ -72,6 +72,8 @@ public final class MediaLibrary {
     }
 
     private static final int MIN_SLIDESHOW_SECONDS = 3;
+    /** Movie.decodeFile takes seconds on large GIFs; skip them so the dream stays responsive. */
+    private static final long MAX_GIF_BYTES = 20L * 1024 * 1024;
 
     private static final String[] MEDIA_EXTENSIONS = {
             ".mp4", ".webm", ".gifv", ".m4v", ".mov",
@@ -112,6 +114,9 @@ public final class MediaLibrary {
         List<MediaItem> result = new ArrayList<>();
         for (File file : listFiles(screensaverDir(context), MEDIA_EXTENSIONS)) {
             Type type = detectType(file);
+            if (type == Type.GIF && file.length() > MAX_GIF_BYTES) {
+                continue;
+            }
             if (type != null) {
                 result.add(new MediaItem(file, type));
             }
@@ -124,6 +129,9 @@ public final class MediaLibrary {
         List<MediaItem> result = new ArrayList<>();
         for (File file : listFiles(wallpaperDir(context), MEDIA_EXTENSIONS)) {
             Type type = detectType(file);
+            if (type == Type.GIF && file.length() > MAX_GIF_BYTES) {
+                continue;
+            }
             if (type != null) {
                 result.add(new MediaItem(file, type));
             }

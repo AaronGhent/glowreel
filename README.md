@@ -88,6 +88,7 @@ shows the middle of the frame.
 - Short clips loop in whole multiples, at least twice. Clips longer than the
   target hold play once.
 - Animated GIFs use `Movie`; stills and GIFs hold for the target duration.
+  GIFs over 20 MB are left out because decoding them takes seconds on TV hardware.
 - Video and image layers center-crop to fill the screen.
 - Decoder selection checks the codec's real capabilities (size, frame rate,
   profile and level). `auto` prefers software up to 1080p, then falls back to a
