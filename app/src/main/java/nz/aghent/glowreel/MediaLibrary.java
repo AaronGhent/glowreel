@@ -174,7 +174,7 @@ public final class MediaLibrary {
 
     /** Every supported item across both trees, used by the live wallpaper. */
     /** True when a GIF is small enough for Movie to decode and draw smoothly. */
-    private static boolean gifWithinBudget(File file) {
+    static boolean gifWithinBudget(File file) {
         if (file.length() > MAX_GIF_BYTES) {
             return false;
         }
@@ -187,7 +187,7 @@ public final class MediaLibrary {
      * decoding pixels. Returns width * height * frames, or Long.MAX_VALUE when
      * the file is malformed or exceeds the area limit.
      */
-    private static long gifPixelFrames(File file) {
+    static long gifPixelFrames(File file) {
         try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
             long length = raf.length();
             if (length < 13) {
@@ -413,20 +413,17 @@ public final class MediaLibrary {
     }
 
     /**
-     * True for clips that the projector's hardware H.264 decoder handles
-     * reliably: Baseline or Main profile, even 8-pixel aligned dimensions,
-     * level 4.2 or lower, and at most 1080p. Odd sizes and High profile clips
-     * turn green on the MStar decoder, so those stay on software.
+     * True for clips that the projector's hardware decoders handle reliably:
+     * H.264 Baseline/Main with even 8-pixel aligned dimensions, or VP8/VP9,
+     * up to 1080p area and 60 fps. Odd-sized and High-profile H.264 turn green
+     * on the MStar decoder, so those stay on software.
      */
     public static boolean preferHardware(File file) {
         Format format = videoFormat(file);
-        if (format == null || !"video/avc".equals(format.sampleMimeType)) {
+        if (format == null || format.sampleMimeType == null) {
             return false;
         }
         if (format.width <= 0 || format.height <= 0) {
-            return false;
-        }
-        if (format.width % 8 != 0 || format.height % 8 != 0) {
             return false;
         }
         if (format.width > 1920 || format.height > 1920) {
@@ -436,6 +433,16 @@ public final class MediaLibrary {
             return false;
         }
         if (format.frameRate > 60f) {
+            return false;
+        }
+        String mime = format.sampleMimeType;
+        if ("video/x-vnd.on2.vp8".equals(mime) || "video/x-vnd.on2.vp9".equals(mime)) {
+            return true;
+        }
+        if (!"video/avc".equals(mime)) {
+            return false;
+        }
+        if (format.width % 8 != 0 || format.height % 8 != 0) {
             return false;
         }
         String codecs = format.codecs;

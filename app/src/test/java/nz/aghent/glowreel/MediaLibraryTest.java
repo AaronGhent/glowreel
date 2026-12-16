@@ -1,6 +1,7 @@
 package nz.aghent.glowreel;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -9,9 +10,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -94,6 +97,54 @@ public class MediaLibraryTest {
         assertHeader(MediaLibrary.Type.IMAGE, "a.heic", unknown);
         assertHeader(MediaLibrary.Type.IMAGE, "a.avif", unknown);
         assertHeader(null, "a.txt", unknown);
+    }
+
+    @Test
+    public void gifBudgetCountsPixelsFramesAndSize() throws Exception {
+        File small = syntheticGif("small.gif", 100, 100, 10);
+        assertTrue(MediaLibrary.gifWithinBudget(small));
+        assertEquals(100_000L, MediaLibrary.gifPixelFrames(small));
+
+        File exact = syntheticGif("exact.gif", 1000, 1000, 60);
+        assertTrue(MediaLibrary.gifWithinBudget(exact));
+        assertEquals(60_000_000L, MediaLibrary.gifPixelFrames(exact));
+
+        File tooBigArea = syntheticGif("area.gif", 1100, 1000, 1);
+        assertFalse(MediaLibrary.gifWithinBudget(tooBigArea));
+
+        File tooManyFrames = syntheticGif("frames.gif", 1000, 1000, 61);
+        assertFalse(MediaLibrary.gifWithinBudget(tooManyFrames));
+
+        File malformed = temp.newFile("bad.gif");
+        Files.write(malformed.toPath(), "GIF89a".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(Long.MAX_VALUE, MediaLibrary.gifPixelFrames(malformed));
+    }
+
+    private File syntheticGif(String name, int width, int height, int frames) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write("GIF89a".getBytes(StandardCharsets.US_ASCII));
+        out.write(width & 0xff);
+        out.write((width >> 8) & 0xff);
+        out.write(height & 0xff);
+        out.write((height >> 8) & 0xff);
+        out.write(0x80);
+        out.write(0);
+        out.write(0);
+        out.write(new byte[6]);
+        for (int i = 0; i < frames; i++) {
+            out.write(0x2c);
+            out.write(new byte[8]);
+            out.write(0x00);
+            out.write(0x02);
+            out.write(2);
+            out.write(0);
+            out.write(0);
+            out.write(0);
+        }
+        out.write(0x3b);
+        File file = new File(temp.getRoot(), name);
+        Files.write(file.toPath(), out.toByteArray());
+        return file;
     }
 
     @Test

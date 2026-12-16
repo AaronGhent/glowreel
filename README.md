@@ -391,7 +391,7 @@ encoded clips are.
 | `screensaver.max.loops` | 3 | Cap on repeats for a clip shorter than the target hold. 1 plays each clip once. |
 | `screensaver.fade.ms` | 2000 | Crossfade between screensaver items, images, GIFs and videos alike. 0 to 3000; 0 cuts instantly. |
 | `screensaver.min.shortside` | 0 | Minimum video short side. 0 plays all resolutions; 1080 limits to HD. |
-| `screensaver.decoder` | auto | `auto` prefers hardware for even 8-pixel aligned H.264 Baseline/Main up to level 4.2 and 1080p, and software otherwise (odd sizes and High profile turn green on the MStar decoder). A codec failure retries the other decoder. `software` and `hardware` force the preference; an unsupported file is skipped. |
+| `screensaver.decoder` | auto | `auto` prefers hardware for even 8-pixel aligned H.264 Baseline/Main up to level 4.2 and 1080p, and for VP8/VP9 up to 1080p and 60 fps. Odd-sized and High profile H.264 stay on software because they turn green on the MStar decoder. A codec failure retries the other decoder. `software` and `hardware` force the preference; an unsupported file is skipped. |
 | `wallpaper.interval.seconds` | 30 | Viewer and live wallpaper interval. Minimum 3. |
 | `wallpaper.fade.ms` | 2000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
 | `clock.enabled` | true | Clock on the screensaver and viewer. |

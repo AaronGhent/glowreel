@@ -1,11 +1,15 @@
 package nz.aghent.glowreel;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -30,12 +34,16 @@ import org.junit.runner.RunWith;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -115,6 +123,68 @@ public class GlowreelE2ETest {
         } else {
             configFile.delete();
         }
+    }
+
+    @Test
+    public void defaultFadeAndLoopSettings() {
+        configFile.delete();
+        assertEquals(2000, MediaLibrary.fadeMs(context, "wallpaper.fade.ms"));
+        assertEquals(2000, MediaLibrary.fadeMs(context, "screensaver.fade.ms"));
+    }
+
+    @Test
+    public void gifBudgetHidesHeavyGifs() throws Exception {
+        writeSyntheticGif(new File(screensaverDir, "small.gif"), 100, 100, 10);
+        writeSyntheticGif(new File(screensaverDir, "big.gif"), 2000, 1000, 1);
+        writeSyntheticGif(new File(screensaverDir, "tall.gif"), 1000, 1000, 61);
+
+        List<String> names = new ArrayList<>();
+        for (MediaLibrary.MediaItem item : MediaLibrary.allMedia(context)) {
+            names.add(item.file.getName());
+        }
+        assertTrue(names.contains("small.gif"));
+        assertFalse(names.contains("big.gif"));
+        assertFalse(names.contains("tall.gif"));
+    }
+
+    @Test
+    public void mediaProviderListsAndServesFixtures() throws Exception {
+        Uri items = Uri.parse("content://nz.aghent.glowreel.media/items");
+        Map<String, String> uris = new HashMap<>();
+        try (Cursor cursor = context.getContentResolver().query(
+                items, new String[]{"uri", "kind", "name"}, null, null, null)) {
+            assertNotNull(cursor);
+            while (cursor.moveToNext()) {
+                String name = cursor.getString(2);
+                if (RED.equals(name) || GREEN.equals(name) || BLUE.equals(name)) {
+                    assertEquals("IMAGE", cursor.getString(1));
+                    uris.put(name, cursor.getString(0));
+                }
+            }
+        }
+        assertTrue(uris.keySet().containsAll(Arrays.asList(RED, GREEN, BLUE)));
+
+        byte[] expected = readAll(new File(screensaverDir, RED));
+        try (InputStream in = context.getContentResolver().openInputStream(
+                Uri.parse(uris.get(RED)))) {
+            assertNotNull(in);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) > 0) {
+                out.write(buffer, 0, count);
+            }
+            assertArrayEquals(expected, out.toByteArray());
+        }
+
+        boolean blocked = false;
+        try (InputStream ignored = context.getContentResolver().openInputStream(
+                Uri.parse("content://nz.aghent.glowreel.media/file/..%2F..%2Fconfig.properties"))) {
+            // A null stream also counts as blocked.
+        } catch (FileNotFoundException | SecurityException expectedError) {
+            blocked = true;
+        }
+        assertTrue(blocked);
     }
 
     @Test
@@ -229,6 +299,33 @@ public class GlowreelE2ETest {
                     shown.indexOf(RED) < shown.indexOf(GREEN));
         } finally {
             shell("input keyevent KEYCODE_BACK");
+        }
+    }
+
+    private void writeSyntheticGif(File file, int width, int height, int frames) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write("GIF89a".getBytes(StandardCharsets.US_ASCII));
+        out.write(width & 0xff);
+        out.write((width >> 8) & 0xff);
+        out.write(height & 0xff);
+        out.write((height >> 8) & 0xff);
+        out.write(0x80);
+        out.write(0);
+        out.write(0);
+        out.write(new byte[6]);
+        for (int i = 0; i < frames; i++) {
+            out.write(0x2c);
+            out.write(new byte[8]);
+            out.write(0x00);
+            out.write(0x02);
+            out.write(2);
+            out.write(0);
+            out.write(0);
+            out.write(0);
+        }
+        out.write(0x3b);
+        try (FileOutputStream stream = new FileOutputStream(file)) {
+            stream.write(out.toByteArray());
         }
     }
 
