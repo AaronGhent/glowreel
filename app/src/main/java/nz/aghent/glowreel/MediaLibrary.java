@@ -409,8 +409,49 @@ public final class MediaLibrary {
         if ("hardware".equalsIgnoreCase(mode)) {
             return false;
         }
-        int shortSide = videoShortSide(file);
-        return shortSide > 0 && shortSide <= 1080;
+        return !preferHardware(file);
+    }
+
+    /**
+     * True for clips that the projector's hardware H.264 decoder handles
+     * reliably: Baseline or Main profile, even 8-pixel aligned dimensions,
+     * level 4.2 or lower, and at most 1080p. Odd sizes and High profile clips
+     * turn green on the MStar decoder, so those stay on software.
+     */
+    public static boolean preferHardware(File file) {
+        Format format = videoFormat(file);
+        if (format == null || !"video/avc".equals(format.sampleMimeType)) {
+            return false;
+        }
+        if (format.width <= 0 || format.height <= 0) {
+            return false;
+        }
+        if (format.width % 8 != 0 || format.height % 8 != 0) {
+            return false;
+        }
+        if (format.width > 1920 || format.height > 1920) {
+            return false;
+        }
+        if ((long) format.width * format.height > 1920L * 1080L) {
+            return false;
+        }
+        if (format.frameRate > 60f) {
+            return false;
+        }
+        String codecs = format.codecs;
+        if (codecs == null || !codecs.startsWith("avc1.") || codecs.length() < 11) {
+            return false;
+        }
+        try {
+            int profile = Integer.parseInt(codecs.substring(5, 7), 16);
+            int level = Integer.parseInt(codecs.substring(9, 11), 16);
+            if (profile != 0x42 && profile != 0x4D) {
+                return false;
+            }
+            return level <= 0x2A;
+        } catch (NumberFormatException error) {
+            return false;
+        }
     }
 
     /** Reads the video track format, including frame rate, for capability checks. */

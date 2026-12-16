@@ -60,15 +60,13 @@ final class MediaLayers {
         return movie == null ? null : new GifLayer(context, movie, holdMs);
     }
 
-    /** Length of a clip looped until it has run for at least {@code targetMs}. */
-    static long loopHold(long clipMs, long targetMs) {
+    /** Length of a short clip looped to reach the target, capped by maxLoops. */
+    static long loopHold(long clipMs, long targetMs, int maxLoops) {
         if (clipMs <= 0L) {
             return targetMs;
         }
-        if (clipMs >= targetMs) {
-            return clipMs;
-        }
-        long loops = Math.max(2L, (targetMs + clipMs - 1L) / clipMs);
+        long loops = clipMs >= targetMs ? 1L : Math.max(2L, (targetMs + clipMs - 1L) / clipMs);
+        loops = Math.min(loops, Math.max(1, maxLoops));
         return loops * clipMs;
     }
 
@@ -156,6 +154,7 @@ final class MediaLayers {
         private final File file;
         /** Target hold for looping clips, or 0 to play the clip once. */
         private final long loopTargetMs;
+        private final int maxLoops;
         private final TextureView view;
         private final Runnable readyFallback = this::notifyReady;
 
@@ -177,6 +176,7 @@ final class MediaLayers {
             this.context = context;
             this.file = file;
             this.loopTargetMs = loopTargetMs;
+            maxLoops = Math.max(1, MediaLibrary.intConfig(context, "screensaver.max.loops", 3));
             view = new TextureView(context);
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -268,7 +268,7 @@ final class MediaLayers {
                     debug("State " + file.getName() + " " + state);
                     if (state == Player.STATE_READY && player != null && holdMs == 0) {
                         holdMs = loopTargetMs > 0
-                                ? loopHold(player.getDuration(), loopTargetMs)
+                                ? loopHold(player.getDuration(), loopTargetMs, maxLoops)
                                 : Math.max(0L, player.getDuration());
                     }
                     if (state == Player.STATE_ENDED && onEnded != null) {
@@ -334,7 +334,7 @@ final class MediaLayers {
             view.removeCallbacks(readyFallback);
             if (player != null && holdMs == 0) {
                 holdMs = loopTargetMs > 0
-                        ? loopHold(player.getDuration(), loopTargetMs)
+                        ? loopHold(player.getDuration(), loopTargetMs, maxLoops)
                         : Math.max(0L, player.getDuration());
             }
             Runnable ready = onReady;

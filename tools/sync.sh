@@ -148,16 +148,18 @@ cmd_config() {
     cat > "$tmp" <<'EOF'
 # Glowreel runtime configuration.
 # wallpaper.interval.seconds: how long each wallpaper stays (viewer + live wallpaper).
-# screensaver.video.seconds: target hold; short clips loop in whole multiples (min 2), longer clips play to the end.
+# screensaver.video.seconds: target hold; short clips loop up to screensaver.max.loops times.
+# screensaver.max.loops: repeat cap for clips shorter than the hold.
 # screensaver.fade.ms: crossfade between screensaver items, 0 to 3000 ms.
 # wallpaper.fade.ms: crossfade between viewer items, 0 to 3000 ms.
 # screensaver.min.shortside: minimum of video width/height; 0 = all resolutions, 1080 = HD only.
-# screensaver.decoder: auto (software up to 1080p), software, or hardware.
+# screensaver.decoder: auto (hardware for safe H.264, software otherwise), software, or hardware.
 # clock.enabled: show the clock on the screensaver and viewer.
 # media.order: random (default), name, or date.
 wallpaper.interval.seconds=30
 wallpaper.fade.ms=2000
 screensaver.video.seconds=30
+screensaver.max.loops=3
 screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
@@ -190,6 +192,7 @@ cmd_clock() {
 wallpaper.interval.seconds=30
 wallpaper.fade.ms=2000
 screensaver.video.seconds=30
+screensaver.max.loops=3
 screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
