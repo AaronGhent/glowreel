@@ -511,7 +511,7 @@ public final class MediaLibrary {
 
     /** Crossfade duration for a config key, clamped to 0 through 3000 milliseconds. */
     public static int fadeMs(Context context, String key) {
-        return Math.max(0, Math.min(3000, intConfig(context, key, 1000)));
+        return Math.max(0, Math.min(3000, intConfig(context, key, 2000)));
     }
 
     public static int intConfig(Context context, String key, int fallback) {

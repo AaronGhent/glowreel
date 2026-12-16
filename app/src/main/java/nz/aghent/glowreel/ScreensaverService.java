@@ -27,7 +27,7 @@ import java.util.List;
  *
  * config.properties keys:
  *   screensaver.video.seconds=30   how long each clip stays on screen
- *   screensaver.fade.ms=1000       crossfade duration between items (0 to 3000)
+ *   screensaver.fade.ms=2000       crossfade duration between items (0 to 3000)
  *   screensaver.decoder=auto       auto, software or hardware video decoding
  */
 public class ScreensaverService extends DreamService {

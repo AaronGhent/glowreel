@@ -156,9 +156,9 @@ cmd_config() {
 # clock.enabled: show the clock on the screensaver and viewer.
 # media.order: random (default), name, or date.
 wallpaper.interval.seconds=30
-wallpaper.fade.ms=1000
+wallpaper.fade.ms=2000
 screensaver.video.seconds=30
-screensaver.fade.ms=1000
+screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=true
@@ -188,9 +188,9 @@ cmd_clock() {
         cat > "$tmp" <<EOF
 # Glowreel runtime configuration.
 wallpaper.interval.seconds=30
-wallpaper.fade.ms=1000
+wallpaper.fade.ms=2000
 screensaver.video.seconds=30
-screensaver.fade.ms=1000
+screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=$value

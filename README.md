@@ -54,8 +54,9 @@ The app opens on a setup screen:
   there.
 - **Show clock** writes `clock.enabled` to `config.properties`.
 - **Play order** writes `media.order`: Random (default), File name or Date.
-- **Wallpaper interval** and **Wallpaper fade** write `wallpaper.interval.seconds`
-  and `wallpaper.fade.ms` for the viewer and the live wallpaper.
+- **Wallpaper interval** writes `wallpaper.interval.seconds` for the viewer and
+  the live wallpaper. **Wallpaper fade** writes `wallpaper.fade.ms` for the
+  viewer crossfade; the live wallpaper does not crossfade.
 - **Open preview** starts the full-screen viewer.
 - **Set as screensaver** writes `screensaver_components` and turns on the dream
   triggers, so Glowreel becomes the ambient screensaver. This needs a one-time grant:
@@ -316,6 +317,11 @@ Appearance, Wallpaper, Launcher wallpaper and pick Glowreel Wallpapers. Restart
 Projectivy after installing the plugin if the entry is not listed yet. Some
 Projectivy builds show provider plugins only with Premium.
 
+Projectivy controls how provider wallpapers change: its Image transition
+setting (Fade, Zoom, slides) and Update frequency. The plugin API has no
+transition or fade duration field, so a 2 second crossfade cannot be set from
+the plugin; Projectivy uses its own fixed fade animation.
+
 Limits seen on the WK08K projector: Projectivy's video wallpaper path fails on
 the MediaTek OMX H.264 decoder (even for a 720p Main profile transcode), so
 video wallpapers show a still frame. GIFs are sent as `IMAGE` and also show as
@@ -378,11 +384,11 @@ encoded clips are.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `screensaver.video.seconds` | 30 | Target hold. Short clips loop in whole multiples; longer clips play once. |
-| `screensaver.fade.ms` | 1000 | Crossfade between screensaver items, images, GIFs and videos alike. 0 to 3000; 0 cuts instantly. |
+| `screensaver.fade.ms` | 2000 | Crossfade between screensaver items, images, GIFs and videos alike. 0 to 3000; 0 cuts instantly. |
 | `screensaver.min.shortside` | 0 | Minimum video short side. 0 plays all resolutions; 1080 limits to HD. |
 | `screensaver.decoder` | auto | `auto` prefers software up to 1080p, then uses the other decoder if the codec does not support the file. `software` and `hardware` force the preference; an unsupported file is skipped. |
 | `wallpaper.interval.seconds` | 30 | Viewer and live wallpaper interval. Minimum 3. |
-| `wallpaper.fade.ms` | 1000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
+| `wallpaper.fade.ms` | 2000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
 | `clock.enabled` | true | Clock on the screensaver and viewer. |
 | `media.order` | random | Playlist order for the screensaver, viewer and live wallpaper. `random` shuffles and reshuffles on wrap; `name` sorts by file name (A to Z); `date` sorts by modified time, oldest first. |
 
