@@ -30,7 +30,7 @@ jobs:
       - name: Install SDK packages
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Check shell scripts
         run: |
