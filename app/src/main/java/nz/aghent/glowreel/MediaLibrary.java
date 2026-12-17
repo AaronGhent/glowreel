@@ -17,6 +17,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -25,7 +26,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
-import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -74,7 +74,7 @@ public final class MediaLibrary {
 
     private static final int MIN_SLIDESHOW_SECONDS = 3;
     /** Movie.decodeFile takes seconds on large GIFs; skip them so the dream stays responsive. */
-    private static final long MAX_GIF_BYTES = 20L * 1024 * 1024;
+    private static final long MAX_GIF_BYTES = 8L * 1024 * 1024;
     private static final long MAX_GIF_AREA = 1_000_000L;
     private static final long MAX_GIF_PIXEL_FRAMES = 60_000_000L;
 
@@ -180,7 +180,6 @@ public final class MediaLibrary {
         }
     }
 
-    /** Every supported item across both trees, used by the live wallpaper. */
     /** True when a GIF is small enough for Movie to decode and draw smoothly. */
     static boolean gifWithinBudget(File file) {
         if (file.length() > MAX_GIF_BYTES) {
@@ -193,16 +192,15 @@ public final class MediaLibrary {
     /**
      * Reads the GIF logical screen size and counts image descriptors without
      * decoding pixels. Returns width * height * frames, or Long.MAX_VALUE when
-     * the file is malformed or exceeds the area limit.
+     * the file is malformed or exceeds the area limit. Uses a buffered stream:
+     * RandomAccessFile.read()/seek per sub-block made the media scan take 37 s.
      */
     static long gifPixelFrames(File file) {
-        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
-            long length = raf.length();
-            if (length < 13) {
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file), 64 * 1024)) {
+            byte[] header = new byte[13];
+            if (!readFully(in, header)) {
                 return Long.MAX_VALUE;
             }
-            byte[] header = new byte[13];
-            raf.readFully(header);
             if (header[0] != 'G' || header[1] != 'I' || header[2] != 'F') {
                 return Long.MAX_VALUE;
             }
@@ -214,17 +212,17 @@ public final class MediaLibrary {
             }
             int packed = header[10] & 0xff;
             if ((packed & 0x80) != 0) {
-                skipTo(raf, raf.getFilePointer() + 3L * (1 << ((packed & 0x07) + 1)), length);
+                skipFully(in, 3L * (1 << ((packed & 0x07) + 1)));
             }
             long frames = 0;
-            while (raf.getFilePointer() < length) {
-                int block = raf.read();
+            while (true) {
+                int block = in.read();
                 if (block < 0 || block == 0x3b) {
                     break;
                 }
                 if (block == 0x21) {
-                    raf.read();
-                    if (!skipSubBlocks(raf, length)) {
+                    in.read();
+                    if (!skipSubBlocks(in)) {
                         break;
                     }
                 } else if (block == 0x2c) {
@@ -233,13 +231,15 @@ public final class MediaLibrary {
                         return Long.MAX_VALUE;
                     }
                     byte[] descriptor = new byte[9];
-                    raf.readFully(descriptor);
+                    if (!readFully(in, descriptor)) {
+                        return Long.MAX_VALUE;
+                    }
                     int imagePacked = descriptor[8] & 0xff;
                     if ((imagePacked & 0x80) != 0) {
-                        skipTo(raf, raf.getFilePointer() + 3L * (1 << ((imagePacked & 0x07) + 1)), length);
+                        skipFully(in, 3L * (1 << ((imagePacked & 0x07) + 1)));
                     }
-                    raf.read();
-                    if (!skipSubBlocks(raf, length)) {
+                    in.read();
+                    if (!skipSubBlocks(in)) {
                         break;
                     }
                 } else {
@@ -252,18 +252,40 @@ public final class MediaLibrary {
         }
     }
 
-    private static boolean skipSubBlocks(RandomAccessFile raf, long length) throws IOException {
-        while (true) {
-            int size = raf.read();
-            if (size <= 0) {
-                return size == 0;
+    private static boolean readFully(InputStream in, byte[] buffer) throws IOException {
+        int offset = 0;
+        while (offset < buffer.length) {
+            int read = in.read(buffer, offset, buffer.length - offset);
+            if (read < 0) {
+                return false;
             }
-            skipTo(raf, raf.getFilePointer() + size, length);
+            offset += read;
+        }
+        return true;
+    }
+
+    private static void skipFully(InputStream in, long count) throws IOException {
+        long remaining = count;
+        while (remaining > 0) {
+            long skipped = in.skip(remaining);
+            if (skipped <= 0) {
+                if (in.read() < 0) {
+                    return;
+                }
+                skipped = 1;
+            }
+            remaining -= skipped;
         }
     }
 
-    private static void skipTo(RandomAccessFile raf, long position, long length) throws IOException {
-        raf.seek(Math.min(position, length));
+    private static boolean skipSubBlocks(InputStream in) throws IOException {
+        while (true) {
+            int size = in.read();
+            if (size <= 0) {
+                return size == 0;
+            }
+            skipFully(in, size);
+        }
     }
 
     public static List<MediaItem> allMedia(Context context) {

@@ -92,7 +92,7 @@ shows the middle of the frame.
 - Short clips loop in whole multiples, at least twice. Clips longer than the
   target hold play once.
 - Animated GIFs use `Movie`; stills and GIFs hold for the target duration.
-  GIFs over 20 MB, wider than 1 megapixel, or over 60 million pixel-frames
+  GIFs over 8 MB, wider than 1 megapixel, or over 60 million pixel-frames
   (width times height times frames) are left out because decoding and drawing
   them stalls TV hardware.
 - Video and image layers center-crop to fill the screen.
