@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.1 (versionCode 4)
+
+- GIFs: skip files over 20 MB, wider than 1 megapixel, or over 60 million
+  pixel-frames so large GIFs no longer stall the projector or spike memory.
+- Decoding: `auto` prefers hardware for even 8-pixel aligned H.264
+  Baseline/Main up to 1080p level 4.2 and for VP8/VP9 up to 1080p and 60 fps,
+  falling back to software. This avoids the software VP8 decoder crash and
+  cuts CPU use on the projector.
+- Dream: `screensaver.max.loops` (default 3) caps how many times a clip
+  shorter than the hold repeats; set 1 to play once.
+- Tests: unit coverage for the GIF budget and loop cap; E2E coverage for
+  MediaProvider listing and streaming, GIF filtering, and 2 second defaults.
+
 ## 1.2 (versionCode 3)
 
 - Playback: GIF and image decoding and playlist scanning run off the main

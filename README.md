@@ -116,7 +116,7 @@ shows the middle of the frame.
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.2 (versionCode 3) |
+| App version | 1.2.1 (versionCode 4) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so
