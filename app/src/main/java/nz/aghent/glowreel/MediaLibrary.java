@@ -120,6 +120,10 @@ public final class MediaLibrary {
             if (type == Type.GIF && !gifWithinBudget(file)) {
                 continue;
             }
+            if (type == Type.VIDEO && MediaLibrary.isTelevision(context)
+                    && file.getName().toLowerCase(Locale.ROOT).endsWith(".webm")) {
+                continue;
+            }
             if (type != null) {
                 result.add(new MediaItem(file, type));
             }
@@ -133,6 +137,10 @@ public final class MediaLibrary {
         for (File file : listFiles(wallpaperDir(context), MEDIA_EXTENSIONS)) {
             Type type = detectType(file);
             if (type == Type.GIF && !gifWithinBudget(file)) {
+                continue;
+            }
+            if (type == Type.VIDEO && MediaLibrary.isTelevision(context)
+                    && file.getName().toLowerCase(Locale.ROOT).endsWith(".webm")) {
                 continue;
             }
             if (type != null) {
@@ -426,7 +434,7 @@ public final class MediaLibrary {
         if (format.width <= 0 || format.height <= 0) {
             return false;
         }
-        if (format.width > 1920 || format.height > 1920) {
+        if (format.width > 1920 || format.height > 1088) {
             return false;
         }
         if ((long) format.width * format.height > 1920L * 1080L) {
@@ -435,11 +443,7 @@ public final class MediaLibrary {
         if (format.frameRate > 60f) {
             return false;
         }
-        String mime = format.sampleMimeType;
-        if ("video/x-vnd.on2.vp8".equals(mime) || "video/x-vnd.on2.vp9".equals(mime)) {
-            return true;
-        }
-        if (!"video/avc".equals(mime)) {
+        if (!"video/avc".equals(format.sampleMimeType)) {
             return false;
         }
         if (format.width % 8 != 0 || format.height % 8 != 0) {
