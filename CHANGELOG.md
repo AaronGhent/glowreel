@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.2 (versionCode 5)
+
+- GIFs: buffered stream parser and an 8 MB size cap with the 1 megapixel and
+  60 million pixel-frame limits; dream startup drops from ~37 s to ~1.5 s.
+- Video: `auto` uses hardware only for safe H.264 (even, 8-pixel aligned,
+  Baseline/Main, 1080p, level 4.2). WebM is skipped on Android TV because the
+  VP8/VP9 hardware decoders fail and the software VP8 decoder crashes.
+- Dream: `screensaver.max.loops` (default 3) caps short clip repeats.
+- Clock: matches Projectivy's 24-hour dim grey style by default, with settings
+  for style, format, position and colour.
+- Audio: video audio is muted by default; new Play audio toggle writes
+  `audio.enabled`.
+- Tests: expanded unit tests and 12 E2E tests covering the provider, GIF
+  limits, audio and clock settings.
+
 ## 1.2.1 (versionCode 4)
 
 - GIFs: skip files over 20 MB, wider than 1 megapixel, or over 60 million
