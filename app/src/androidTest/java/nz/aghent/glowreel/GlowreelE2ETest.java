@@ -133,6 +133,51 @@ public class GlowreelE2ETest {
     }
 
     @Test
+    public void clockSettingsWriteConfig() throws Exception {
+        writeConfig("random");
+        try (ActivityScenario<SettingsActivity> ignored =
+                     ActivityScenario.launch(SettingsActivity.class)) {
+            findWithScroll("Clock style").click();
+            UiObject2 classic = device.wait(Until.findObject(By.text("Classic")), 3000);
+            assertNotNull("Classic style option", classic);
+            classic.click();
+            waitForStringConfig("clock.style", "classic");
+
+            findWithScroll("Clock colour").click();
+            UiObject2 amber = device.wait(Until.findObject(By.text("Amber")), 3000);
+            assertNotNull("Amber colour option", amber);
+            amber.click();
+            waitForStringConfig("clock.color", "amber");
+        }
+    }
+
+    private void waitForStringConfig(String key, String expected) throws Exception {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline) {
+            if (expected.equals(MediaLibrary.stringConfig(context, key, ""))) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        fail(key + " did not change to " + expected);
+    }
+
+    @Test
+    public void audioToggleWritesConfig() throws Exception {
+        writeConfig("random");
+        try (ActivityScenario<SettingsActivity> ignored =
+                     ActivityScenario.launch(SettingsActivity.class)) {
+            UiObject2 row = findWithScroll("Play audio");
+            assertNotNull("Play audio row", row);
+            row.click();
+            waitForAudio(true);
+            findWithScroll("Play audio").click();
+            waitForAudio(false);
+            assertFalse(MediaLibrary.booleanConfig(context, "audio.enabled", true));
+        }
+    }
+
+    @Test
     public void gifBudgetHidesHeavyGifs() throws Exception {
         writeSyntheticGif(new File(screensaverDir, "small.gif"), 100, 100, 10);
         writeSyntheticGif(new File(screensaverDir, "big.gif"), 2000, 1000, 1);
@@ -362,6 +407,17 @@ public class GlowreelE2ETest {
             object = device.wait(Until.findObject(By.text(text)), 1000);
         }
         return object;
+    }
+
+    private void waitForAudio(boolean expected) throws Exception {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline) {
+            if (MediaLibrary.booleanConfig(context, "audio.enabled", false) == expected) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        fail("audio.enabled did not change to " + expected);
     }
 
     private void waitForOrder(MediaLibrary.PlayOrder expected) throws Exception {

@@ -52,11 +52,21 @@ public class SettingsActivity extends Activity {
     private TextView status;
     private ProgressBar statusProgress;
     private Switch clock;
+    private Switch audio;
+    private TextView clockStyleValue;
+    private TextView clockFormatValue;
+    private TextView clockPositionValue;
+    private TextView clockColorValue;
     private TextView playOrderValue;
     private TextView wallpaperIntervalValue;
     private TextView wallpaperFadeValue;
     private LinearLayout contentColumn;
     private boolean importing;
+
+    private static final String[] CLOCK_STYLES = {"projectivy", "classic", "minimal"};
+    private static final String[] CLOCK_FORMATS = {"24", "12"};
+    private static final String[] CLOCK_POSITIONS = {"top_right", "top_left", "bottom_right", "bottom_left"};
+    private static final String[] CLOCK_COLORS = {"default", "white", "grey", "amber", "cyan"};
 
     private final List<View> rows = new ArrayList<>();
     private View firstRow;
@@ -71,6 +81,9 @@ public class SettingsActivity extends Activity {
         clock.setChecked(MediaLibrary.booleanConfig(this, "clock.enabled", true));
         clock.setOnCheckedChangeListener((buttonView, isChecked) ->
                 MediaLibrary.setBooleanConfig(this, "clock.enabled", isChecked));
+        audio.setChecked(MediaLibrary.booleanConfig(this, "audio.enabled", false));
+        audio.setOnCheckedChangeListener((buttonView, isChecked) ->
+                MediaLibrary.setBooleanConfig(this, "audio.enabled", isChecked));
         refreshStatus();
         // The launcher opens this screen, and the live wallpaper never copies the clips.
         DefaultMedia.ensureAsync(this, () -> {
@@ -171,6 +184,29 @@ public class SettingsActivity extends Activity {
         clock = addToggleRow(content, R.drawable.ic_clock,
                 getString(R.string.settings_clock),
                 getString(tv ? R.string.settings_clock_hint : R.string.settings_clock_hint_phone));
+        clockStyleValue = addActionRow(content, R.drawable.ic_clock,
+                getString(R.string.settings_clock_style),
+                optionLabel("clock.style", "projectivy", CLOCK_STYLES, clockStyleLabels()),
+                () -> chooseOption(R.string.settings_clock_style, "clock.style",
+                        CLOCK_STYLES, clockStyleLabels(), clockStyleValue));
+        clockFormatValue = addActionRow(content, R.drawable.ic_clock,
+                getString(R.string.settings_clock_format),
+                optionLabel("clock.format", "24", CLOCK_FORMATS, clockFormatLabels()),
+                () -> chooseOption(R.string.settings_clock_format, "clock.format",
+                        CLOCK_FORMATS, clockFormatLabels(), clockFormatValue));
+        clockPositionValue = addActionRow(content, R.drawable.ic_clock,
+                getString(R.string.settings_clock_position),
+                optionLabel("clock.position", "top_right", CLOCK_POSITIONS, clockPositionLabels()),
+                () -> chooseOption(R.string.settings_clock_position, "clock.position",
+                        CLOCK_POSITIONS, clockPositionLabels(), clockPositionValue));
+        clockColorValue = addActionRow(content, R.drawable.ic_clock,
+                getString(R.string.settings_clock_color),
+                optionLabel("clock.color", "default", CLOCK_COLORS, clockColorLabels()),
+                () -> chooseOption(R.string.settings_clock_color, "clock.color",
+                        CLOCK_COLORS, clockColorLabels(), clockColorValue));
+        audio = addToggleRow(content, R.drawable.ic_play,
+                getString(R.string.settings_audio),
+                getString(R.string.settings_audio_hint));
         playOrderValue = addActionRow(content, R.drawable.ic_play,
                 getString(R.string.settings_play_order),
                 orderLabel(MediaLibrary.playOrder(this)),
@@ -353,6 +389,70 @@ public class SettingsActivity extends Activity {
             default:
                 return getString(R.string.settings_order_random);
         }
+    }
+
+    private String[] clockStyleLabels() {
+        return new String[]{
+                getString(R.string.clock_style_projectivy),
+                getString(R.string.clock_style_classic),
+                getString(R.string.clock_style_minimal)
+        };
+    }
+
+    private String[] clockFormatLabels() {
+        return new String[]{
+                getString(R.string.clock_format_24),
+                getString(R.string.clock_format_12)
+        };
+    }
+
+    private String[] clockPositionLabels() {
+        return new String[]{
+                getString(R.string.clock_position_top_right),
+                getString(R.string.clock_position_top_left),
+                getString(R.string.clock_position_bottom_right),
+                getString(R.string.clock_position_bottom_left)
+        };
+    }
+
+    private String[] clockColorLabels() {
+        return new String[]{
+                getString(R.string.clock_color_default),
+                getString(R.string.clock_color_white),
+                getString(R.string.clock_color_grey),
+                getString(R.string.clock_color_amber),
+                getString(R.string.clock_color_cyan)
+        };
+    }
+
+    private String optionLabel(String key, String fallback, String[] values, String[] labels) {
+        String current = MediaLibrary.stringConfig(this, key, fallback);
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                return labels[i];
+            }
+        }
+        return labels[0];
+    }
+
+    private void chooseOption(int titleRes, String key, String[] values, String[] labels,
+                              TextView subtitle) {
+        String current = MediaLibrary.stringConfig(this, key, values[0]);
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(titleRes)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    MediaLibrary.setStringConfig(this, key, values[which]);
+                    subtitle.setText(labels[which]);
+                    dialog.dismiss();
+                })
+                .show();
     }
 
     private void choosePlayOrder() {

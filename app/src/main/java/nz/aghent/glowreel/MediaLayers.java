@@ -12,6 +12,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
@@ -19,6 +20,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 
 import java.io.File;
 
@@ -230,13 +232,26 @@ final class MediaLayers {
                 player.release();
                 player = null;
             }
+            boolean audioEnabled = MediaLibrary.booleanConfig(context, "audio.enabled", false);
+            DefaultTrackSelector trackSelector = new DefaultTrackSelector(context);
+            trackSelector.setParameters(trackSelector.buildUponParameters()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !audioEnabled));
             DefaultRenderersFactory renderers = new DefaultRenderersFactory(context)
                     .setEnableDecoderFallback(true)
                     .setMediaCodecSelector(
                             MediaLibrary.decoderSelector(context, file, preferSoftware));
-            player = new ExoPlayer.Builder(context).setRenderersFactory(renderers).build();
+            player = new ExoPlayer.Builder(context)
+                    .setRenderersFactory(renderers)
+                    .setTrackSelector(trackSelector)
+                    .build();
             player.setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
             player.setVideoTextureView(view);
+            if (audioEnabled) {
+                player.setAudioAttributes(AudioAttributes.DEFAULT, true);
+                player.setVolume(1f);
+            } else {
+                player.setVolume(0f);
+            }
             player.setRepeatMode(loopTargetMs > 0 ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
             player.addListener(new Player.Listener() {
                 @Override

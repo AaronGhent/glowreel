@@ -53,6 +53,7 @@ The app opens on a setup screen:
   `tools/sync.sh` or a file manager that provides `ACTION_OPEN_DOCUMENT_TREE`
   there.
 - **Show clock** writes `clock.enabled` to `config.properties`.
+- **Clock style**, **Clock format**, **Clock position** and **Clock colour** theme the screensaver and viewer clock.
 - **Play order** writes `media.order`: Random (default), File name or Date.
 - **Wallpaper interval** writes `wallpaper.interval.seconds` for the viewer and
   the live wallpaper. **Wallpaper fade** writes `wallpaper.fade.ms` for the
@@ -395,6 +396,11 @@ encoded clips are.
 | `wallpaper.interval.seconds` | 30 | Viewer and live wallpaper interval. Minimum 3. |
 | `wallpaper.fade.ms` | 2000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
 | `clock.enabled` | true | Clock on the screensaver and viewer. |
+| `clock.style` | projectivy | Clock look: `projectivy` (dim, no pill, 24-hour without colon), `classic` (white on a dark pill), or `minimal` (white, no pill). |
+| `clock.format` | 24 | `24` or `12` hour. |
+| `clock.position` | top_right | `top_right`, `top_left`, `bottom_right` or `bottom_left`. |
+| `clock.color` | default | `default`, `white`, `grey`, `amber` or `cyan`. |
+| `audio.enabled` | false | Play video audio in the screensaver, viewer and live wallpaper. Off by default. |
 | `media.order` | random | Playlist order for the screensaver, viewer and live wallpaper. `random` shuffles and reshuffles on wrap; `name` sorts by file name (A to Z); `date` sorts by modified time, oldest first. |
 
 `tools/sync.sh config` writes the default file. If one already exists on the TV,

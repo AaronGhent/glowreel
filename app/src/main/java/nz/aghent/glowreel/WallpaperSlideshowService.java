@@ -187,8 +187,9 @@ public class WallpaperSlideshowService extends WallpaperService {
                 handler.postDelayed(this::startCurrent, 100);
                 return;
             }
+            boolean audioEnabled = MediaLibrary.booleanConfig(WallpaperSlideshowService.this, "audio.enabled", false);
             player = new MediaPlayer();
-            player.setVolume(0f, 0f);
+            player.setVolume(audioEnabled ? 1f : 0f, audioEnabled ? 1f : 0f);
             player.setLooping(true);
             player.setOnPreparedListener(mp -> {
                 if (!visible || player != mp) {

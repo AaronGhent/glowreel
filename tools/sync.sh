@@ -155,6 +155,9 @@ cmd_config() {
 # screensaver.min.shortside: minimum of video width/height; 0 = all resolutions, 1080 = HD only.
 # screensaver.decoder: auto (hardware for safe H.264, software otherwise), software, or hardware.
 # clock.enabled: show the clock on the screensaver and viewer.
+# clock.style: projectivy, classic, or minimal. clock.format: 24 or 12.
+# clock.position: top_right, top_left, bottom_right, or bottom_left. clock.color: default, white, grey, amber, or cyan.
+# audio.enabled: play video audio (off by default).
 # media.order: random (default), name, or date.
 wallpaper.interval.seconds=30
 wallpaper.fade.ms=2000
@@ -164,6 +167,11 @@ screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=true
+clock.style=projectivy
+clock.format=24
+clock.position=top_right
+clock.color=default
+audio.enabled=false
 media.order=random
 EOF
     adb_tv push "$tmp" "$DEST/config.properties" >/dev/null
@@ -197,6 +205,11 @@ screensaver.fade.ms=2000
 screensaver.min.shortside=0
 screensaver.decoder=auto
 clock.enabled=$value
+clock.style=projectivy
+clock.format=24
+clock.position=top_right
+clock.color=default
+audio.enabled=false
 media.order=random
 EOF
     elif grep -q '^clock.enabled=' "$tmp"; then
