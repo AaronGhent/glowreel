@@ -19,6 +19,7 @@ public final class GifView extends View {
 
     private Movie movie;
     private long start;
+    private boolean fitTall;
 
     public GifView(Context context) {
         super(context);
@@ -28,6 +29,11 @@ public final class GifView extends View {
         this.movie = movie;
         this.start = SystemClock.uptimeMillis();
         invalidate();
+    }
+
+    /** Fits tall GIFs on TV screens instead of center-cropping them. */
+    public void setFitTall(boolean fitTall) {
+        this.fitTall = fitTall;
     }
 
     public void clear() {
@@ -41,7 +47,7 @@ public final class GifView extends View {
             return;
         }
         advance(movie, SystemClock.uptimeMillis() - start);
-        drawCentered(canvas, movie, getWidth(), getHeight());
+        drawCentered(canvas, movie, getWidth(), getHeight(), fitTall);
         // Keep animating until the movie is cleared.
         postInvalidateDelayed(FRAME_MS);
     }
@@ -54,9 +60,17 @@ public final class GifView extends View {
 
     /** Draws the current frame of {@code movie} centered and scaled to cover the area. */
     public static void drawCentered(Canvas canvas, Movie movie, int areaWidth, int areaHeight) {
+        drawCentered(canvas, movie, areaWidth, areaHeight, false);
+    }
+
+    public static void drawCentered(Canvas canvas, Movie movie, int areaWidth, int areaHeight,
+                                   boolean fitTall) {
         int movieWidth = Math.max(1, movie.width());
         int movieHeight = Math.max(1, movie.height());
-        float scale = Math.max((float) areaWidth / movieWidth, (float) areaHeight / movieHeight);
+        boolean fit = fitTall && movieHeight > movieWidth;
+        float scale = fit
+                ? Math.min((float) areaWidth / movieWidth, (float) areaHeight / movieHeight)
+                : Math.max((float) areaWidth / movieWidth, (float) areaHeight / movieHeight);
         float drawWidth = movieWidth * scale;
         float drawHeight = movieHeight * scale;
         canvas.save();

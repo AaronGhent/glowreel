@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.5 (versionCode 8)
+
+- TV layout: tall portrait images and GIFs on a landscape screen now fit with
+  black side bars, matching the tall-video behavior. Phones keep center-crop.
+
 ## 1.2.4 (versionCode 7)
 
 - Live wallpaper: images, GIFs and videos now crossfade with an EGL/OpenGL

@@ -31,6 +31,14 @@ public class MediaLayersTest {
     }
 
     @Test
+    public void tallImagesFitOnlyOnTelevision() {
+        assertEquals(true, MediaLayers.shouldFitTall(true, 400, 1600));
+        assertEquals(false, MediaLayers.shouldFitTall(false, 400, 1600));
+        assertEquals(false, MediaLayers.shouldFitTall(true, 1600, 400));
+        assertEquals(false, MediaLayers.shouldFitTall(true, 800, 800));
+    }
+
+    @Test
     public void loopHoldCapsShortClips() {
         assertEquals(3000L, MediaLayers.loopHold(1000L, 30_000L, 3));
         assertEquals(1000L, MediaLayers.loopHold(1000L, 30_000L, 1));

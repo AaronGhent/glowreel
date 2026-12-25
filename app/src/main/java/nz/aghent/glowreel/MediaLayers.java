@@ -63,6 +63,11 @@ final class MediaLayers {
     }
 
     /** Length of a short clip looped to reach the target, capped by maxLoops. */
+    /** Tall images and GIFs fit a TV screen; phones keep center-crop. */
+    static boolean shouldFitTall(boolean television, int width, int height) {
+        return television && height > width;
+    }
+
     /** X and Y scale for the video texture inside the view. */
     static float[] transformScale(float videoAspect, float viewAspect,
                                   boolean tallVideo, boolean landscapeView) {
@@ -96,7 +101,10 @@ final class MediaLayers {
             this.bitmap = bitmap;
             this.holdMs = holdMs;
             view = new ImageView(context);
-            view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            view.setScaleType(shouldFitTall(MediaLibrary.isTelevision(context),
+                    bitmap.getWidth(), bitmap.getHeight())
+                    ? ImageView.ScaleType.FIT_CENTER
+                    : ImageView.ScaleType.CENTER_CROP);
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             view.setImageBitmap(bitmap);
@@ -136,6 +144,8 @@ final class MediaLayers {
             view = new GifView(context);
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            view.setFitTall(shouldFitTall(MediaLibrary.isTelevision(context),
+                    movie.width(), movie.height()));
             view.setMovie(movie);
         }
 
