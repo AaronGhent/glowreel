@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3 (versionCode 6)
+
+- Video crop: portrait/tall videos on a landscape screen now fit with black
+  side bars instead of cropping the top and bottom. Landscape clips still
+  center-crop, and portrait phones keep center-crop for landscape clips.
+
 ## 1.2.2 (versionCode 5)
 
 - GIFs: buffered stream parser and an 8 MB size cap with the 1 megapixel and
