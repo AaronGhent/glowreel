@@ -63,15 +63,22 @@ final class MediaLayers {
     }
 
     /** Length of a short clip looped to reach the target, capped by maxLoops. */
-    /** Tall images and GIFs fit a TV screen; phones keep center-crop. */
-    static boolean shouldFitTall(boolean television, int width, int height) {
-        return television && height > width;
+    /** On TV, wide media fills the height by cropping sides; narrow media gets side bars. */
+    static ImageView.ScaleType imageScaleType(boolean television, float mediaAspect,
+                                              float viewAspect) {
+        if (!television) {
+            return ImageView.ScaleType.CENTER_CROP;
+        }
+        return mediaAspect >= viewAspect
+                ? ImageView.ScaleType.CENTER_CROP
+                : ImageView.ScaleType.FIT_CENTER;
     }
 
     /** X and Y scale for the video texture inside the view. */
     static float[] transformScale(float videoAspect, float viewAspect,
-                                  boolean tallVideo, boolean landscapeView) {
-        if (tallVideo && landscapeView) {
+                                  boolean television, boolean landscapeView) {
+        if (television && landscapeView) {
+            // Fill the screen height: narrow clips get side bars, wide clips crop sides.
             return new float[]{videoAspect / viewAspect, 1f};
         }
         if (videoAspect > viewAspect) {
@@ -101,10 +108,10 @@ final class MediaLayers {
             this.bitmap = bitmap;
             this.holdMs = holdMs;
             view = new ImageView(context);
-            view.setScaleType(shouldFitTall(MediaLibrary.isTelevision(context),
-                    bitmap.getWidth(), bitmap.getHeight())
-                    ? ImageView.ScaleType.FIT_CENTER
-                    : ImageView.ScaleType.CENTER_CROP);
+            float viewAspect = context.getResources().getDisplayMetrics().widthPixels
+                    / (float) Math.max(1, context.getResources().getDisplayMetrics().heightPixels);
+            view.setScaleType(imageScaleType(MediaLibrary.isTelevision(context),
+                    bitmap.getWidth() / (float) bitmap.getHeight(), viewAspect));
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             view.setImageBitmap(bitmap);
@@ -144,8 +151,7 @@ final class MediaLayers {
             view = new GifView(context);
             view.setLayoutParams(new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            view.setFitTall(shouldFitTall(MediaLibrary.isTelevision(context),
-                    movie.width(), movie.height()));
+            view.setFit(MediaLibrary.isTelevision(context));
             view.setMovie(movie);
         }
 
@@ -226,7 +232,7 @@ final class MediaLayers {
             float videoAspect = videoWidth * ratio / videoHeight;
             float viewAspect = (float) viewWidth / viewHeight;
             float[] scale = transformScale(videoAspect, viewAspect,
-                    videoHeight > videoWidth, viewWidth > viewHeight);
+                    MediaLibrary.isTelevision(context), viewWidth > viewHeight);
             Matrix matrix = new Matrix();
             if (scale[0] != 1f || scale[1] != 1f) {
                 matrix.setScale(scale[0], scale[1], viewWidth / 2f, viewHeight / 2f);

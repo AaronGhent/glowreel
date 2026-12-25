@@ -82,7 +82,7 @@ videos from both media trees. The setup overlay hides after five seconds; any
 D-pad key shows it again. On phones, tap the right or left half of the screen to
 move forward or back. Set `clock.enabled=false` to hide the clock. Clips keep
 their aspect ratio and are center-cropped, so a 16:9 video on a portrait phone
-shows the middle of the frame. On a landscape screen, tall portrait videos, images and GIFs fit with black side bars instead of cropping the top and bottom.
+shows the middle of the frame. On a TV landscape screen, videos, images and GIFs scale to fill the screen height: narrower media gets side bars, wider media crops a little at the sides. Phones keep center-crop.
 
 ### How it works
 
@@ -117,7 +117,7 @@ shows the middle of the frame. On a landscape screen, tall portrait videos, imag
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.2.5 (versionCode 8) |
+| App version | 1.2.6 (versionCode 9) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so

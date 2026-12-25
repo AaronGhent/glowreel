@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.6 (versionCode 9)
+
+- TV layout: videos, images and GIFs scale to fill the screen height.
+  Narrower clips (square, 4:3, portrait) get side bars; wider clips crop
+  slightly at the sides. Phones keep center-crop.
+
 ## 1.2.5 (versionCode 8)
 
 - TV layout: tall portrait images and GIFs on a landscape screen now fit with
