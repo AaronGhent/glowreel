@@ -82,7 +82,7 @@ videos from both media trees. The setup overlay hides after five seconds; any
 D-pad key shows it again. On phones, tap the right or left half of the screen to
 move forward or back. Set `clock.enabled=false` to hide the clock. Clips keep
 their aspect ratio and are center-cropped, so a 16:9 video on a portrait phone
-shows the middle of the frame.
+shows the middle of the frame. On a landscape screen, tall portrait videos fit with black side bars instead of cropping the top and bottom.
 
 ### How it works
 

@@ -63,6 +63,21 @@ final class MediaLayers {
     }
 
     /** Length of a short clip looped to reach the target, capped by maxLoops. */
+    /** X and Y scale for the video texture inside the view. */
+    static float[] transformScale(float videoAspect, float viewAspect,
+                                  boolean tallVideo, boolean landscapeView) {
+        if (tallVideo && landscapeView) {
+            return new float[]{videoAspect / viewAspect, 1f};
+        }
+        if (videoAspect > viewAspect) {
+            return new float[]{videoAspect / viewAspect, 1f};
+        }
+        if (videoAspect < viewAspect) {
+            return new float[]{1f, viewAspect / videoAspect};
+        }
+        return new float[]{1f, 1f};
+    }
+
     static long loopHold(long clipMs, long targetMs, int maxLoops) {
         if (clipMs <= 0L) {
             return targetMs;
@@ -186,7 +201,11 @@ final class MediaLayers {
                     oldLeft, oldTop, oldRight, oldBottom) -> updateVideoTransform());
         }
 
-        /** Center-crops the clip to fill the view; a TextureView stretches it otherwise. */
+        /**
+         * A TextureView stretches its content to its bounds. Scale the content
+         * so landscape clips center-crop to fill, while tall clips on a landscape
+         * screen fit with side bars instead of cropping the top and bottom.
+         */
         private void updateVideoTransform() {
             int viewWidth = view.getWidth();
             int viewHeight = view.getHeight();
@@ -196,13 +215,11 @@ final class MediaLayers {
             float ratio = pixelWidthHeightRatio > 0f ? pixelWidthHeightRatio : 1f;
             float videoAspect = videoWidth * ratio / videoHeight;
             float viewAspect = (float) viewWidth / viewHeight;
+            float[] scale = transformScale(videoAspect, viewAspect,
+                    videoHeight > videoWidth, viewWidth > viewHeight);
             Matrix matrix = new Matrix();
-            if (videoAspect > viewAspect) {
-                float scale = videoAspect / viewAspect;
-                matrix.setScale(scale, 1f, viewWidth / 2f, viewHeight / 2f);
-            } else if (videoAspect < viewAspect) {
-                float scale = viewAspect / videoAspect;
-                matrix.setScale(1f, scale, viewWidth / 2f, viewHeight / 2f);
+            if (scale[0] != 1f || scale[1] != 1f) {
+                matrix.setScale(scale[0], scale[1], viewWidth / 2f, viewHeight / 2f);
             }
             view.setTransform(matrix);
         }
