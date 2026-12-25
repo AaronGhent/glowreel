@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.4 (versionCode 7)
+
+- Live wallpaper: images, GIFs and videos now crossfade with an EGL/OpenGL
+  compositor using `wallpaper.fade.ms` (2 seconds by default), instead of hard
+  cuts. Video frames render through SurfaceTexture and ExoPlayer; images and
+  GIFs upload as textures and blend in the shader.
+
 ## 1.2.3 (versionCode 6)
 
 - Video crop: portrait/tall videos on a landscape screen now fit with black

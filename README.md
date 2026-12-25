@@ -30,9 +30,9 @@ accepted.
   with D-pad controls. Open it from the setup screen. The clock is optional; the
   setup overlay hides after five seconds.
 - **Live wallpaper (WallpaperService, optional)**: cycles images, GIFs and
-  videos from both media folders. It does not draw a clock; use a clock widget.
-  Launch the app once so the bundled clips are copied. The stock Google TV
-  launcher ignores it.
+  videos from both media folders with an EGL/OpenGL crossfade. It does not draw
+  a clock; use a clock widget. Launch the app once so the bundled clips are
+  copied. The stock Google TV launcher ignores it.
 - **Projectivy wallpaper plugin (optional)**: a second APK in this repo
   (`projectivy-plugin/`) serves Glowreel media to Projectivy Launcher's own
   wallpaper provider API on devices that do not support live wallpapers.
@@ -117,7 +117,7 @@ shows the middle of the frame. On a landscape screen, tall portrait videos fit w
 | Language | Java 17 source and target |
 | ABIs | All. The APK has no native libraries. |
 | Form factor | Android TV / Google TV, landscape, touchscreen optional |
-| App version | 1.2.3 (versionCode 6) |
+| App version | 1.2.4 (versionCode 7) |
 
 The APK installs on Android 6.0 and later. The screensaver uses `DreamService`,
 which needs API 17 or newer. The live wallpaper uses `WallpaperService`, so
@@ -394,7 +394,7 @@ encoded clips are.
 | `screensaver.min.shortside` | 0 | Minimum video short side. 0 plays all resolutions; 1080 limits to HD. |
 | `screensaver.decoder` | auto | `auto` prefers hardware for even 8-pixel aligned H.264 Baseline/Main up to level 4.2 and 1080p, and software otherwise (odd sizes and High profile turn green on the MStar decoder). A codec failure retries the other decoder. `software` and `hardware` force the preference; an unsupported file is skipped. On Android TV, WebM files are skipped: the projector VP8/VP9 hardware decoders fail and the software VP8 decoder crashes. |
 | `wallpaper.interval.seconds` | 30 | Viewer and live wallpaper interval. Minimum 3. |
-| `wallpaper.fade.ms` | 2000 | Crossfade between viewer items. 0 to 3000; 0 cuts instantly. The live wallpaper does not crossfade. |
+| `wallpaper.fade.ms` | 2000 | Crossfade between viewer items and live wallpaper slides. 0 to 3000; 0 cuts instantly. |
 | `clock.enabled` | true | Clock on the screensaver and viewer. |
 | `clock.style` | projectivy | Clock look: `projectivy` (dim, no pill, 24-hour without colon), `classic` (white on a dark pill), or `minimal` (white, no pill). |
 | `clock.format` | 24 | `24` or `12` hour. |
